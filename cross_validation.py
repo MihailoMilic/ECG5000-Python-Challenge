@@ -1,0 +1,350 @@
+
+# ============================================================
+# cross_validation.py
+# ============================================================
+
+import numpy as np
+import pandas as pd
+
+from sklearn.model_selection import StratifiedKFold, KFold
+from sklearn.metrics import (
+    f1_score,
+    balanced_accuracy_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+    average_precision_score,
+)
+
+from config import (
+    RANDOM_SEED,
+    N_SPLITS,
+    SELECTION_METRIC,
+    THRESHOLD_QUANTILES,
+    EXPERIMENTS,
+)
+
+from data_loader import load_data
+from pca import train_and_evaluate_pca
+from mlp_autoencoder import train_and_evaluate_mlp
+from cnn_autoencoder import train_and_evaluate_cnn
+
+
+# ============================================================
+# 0. MODEL TRAINING FUNCTIONS
+# ============================================================
+
+MODEL_FUNCTIONS = {
+    "PCA": train_and_evaluate_pca,
+    "MLP": train_and_evaluate_mlp,
+    "CNN": train_and_evaluate_cnn,
+}
+
+# ============================================================
+# 1. LOAD DATA
+# ============================================================
+
+data = load_data()
+
+X_train = data["X_train"]
+y_train = data["y_train"]
+
+
+# ============================================================
+# 2. METRIC CALCULATION
+# ============================================================
+
+def calculate_metrics(y_true, y_pred, anomaly_scores, sample_weight=None):
+
+    metrics = {
+        "f1": f1_score(
+            y_true, y_pred,
+            zero_division=0,
+            sample_weight=sample_weight,
+        ),
+        "balanced_accuracy": balanced_accuracy_score(
+            y_true, y_pred,
+            sample_weight=sample_weight,
+        ),
+        "precision": precision_score(
+            y_true, y_pred,
+            zero_division=0,
+            sample_weight=sample_weight,
+        ),
+        "recall": recall_score(
+            y_true, y_pred,
+            zero_division=0,
+            sample_weight=sample_weight,
+        ),
+    }
+
+    if len(np.unique(y_true)) == 2:
+        metrics["roc_auc"] = roc_auc_score(
+            y_true, anomaly_scores,
+            sample_weight=sample_weight,
+        )
+        metrics["pr_auc"] = average_precision_score(
+            y_true, anomaly_scores,
+            sample_weight=sample_weight,
+        )
+    else:
+        metrics["roc_auc"] = np.nan
+        metrics["pr_auc"] = np.nan
+
+    return metrics
+
+
+# ============================================================
+# 3. CROSS-VALIDATION FUNCTION
+# ============================================================
+
+def run_cross_validation(
+    X_train,
+    y_train,
+    model_name,
+    model_configs,
+):
+
+    results = []
+
+    normal_indices = np.where(y_train == 0)[0]
+    abnormal_indices = np.where(y_train == 1)[0]
+
+    normal_data = X_train[normal_indices]
+
+    abnormal_data = X_train[abnormal_indices]
+
+    kfold = StratifiedKFold(
+        n_splits=N_SPLITS,
+        shuffle=True,
+        random_state=RANDOM_SEED,
+    )
+
+    model_function = MODEL_FUNCTIONS[model_name]
+
+    # --------------------------------------------------------
+    # 3.1 Iterate through hyperparameter configurations
+    # --------------------------------------------------------
+
+    for config_index, config in enumerate(model_configs):
+
+        print("\n" + "=" * 65)
+        print(f"Model: {model_name}")
+        print(f"Configuration: {config_index + 1}/{len(model_configs)}")
+        print("Hyperparameters:", config)
+        print("=" * 65)
+
+        fold_results = []
+
+        # ----------------------------------------------------
+        # 3.2 Iterate through folds
+        # ----------------------------------------------------
+
+        for fold, (train_idx, val_idx) in enumerate(
+            kfold.split(normal_data, np.zeros(len(normal_data)))
+        ):
+
+            print(f"\nFold {fold + 1}/{N_SPLITS}")
+
+            X_fold_train = normal_data[train_idx]
+            X_fold_val_normal = normal_data[val_idx]
+
+            # Combine normal and abnormal validation observations
+            X_fold_val = np.concatenate(
+                [X_fold_val_normal, abnormal_data],
+                axis=0,
+            )
+
+            y_fold_val = np.concatenate([
+                np.zeros(len(X_fold_val_normal)),
+                np.ones(len(abnormal_data)),
+            ])
+            
+            # ------------------------------------------------
+            # Calculate validation sample weights
+            # ------------------------------------------------
+
+            train_normal_ratio = np.mean(y_train == 0)
+            train_abnormal_ratio = np.mean(y_train == 1)
+
+            val_normal_ratio = np.mean(y_fold_val == 0)
+            val_abnormal_ratio = np.mean(y_fold_val == 1)
+
+            sample_weights = np.where(
+                y_fold_val == 0,
+                train_normal_ratio / val_normal_ratio,
+                train_abnormal_ratio / val_abnormal_ratio,
+            )
+
+            # ------------------------------------------------
+            # 3.3 Train and evaluate model
+            # ------------------------------------------------
+
+            fold_output = model_function(
+                X_train=X_fold_train,
+                X_val_normal=X_fold_val_normal,
+                X_val=X_fold_val,
+                config=config,
+            )
+
+            anomaly_scores = fold_output["anomaly_scores"]
+            normal_val_scores = fold_output["normal_val_scores"]
+
+            for quantile in THRESHOLD_QUANTILES:
+
+                threshold = np.quantile(normal_val_scores, quantile)
+
+                y_pred = (anomaly_scores > threshold).astype(int)
+
+                metrics = calculate_metrics(
+                    y_true=y_fold_val,
+                    y_pred=y_pred,
+                    anomaly_scores=anomaly_scores,
+                    sample_weight=sample_weights,
+                )
+
+                fold_results.append({
+                    "threshold_quantile": quantile,
+                    **metrics,
+                })
+
+                print(
+                    f"Quantile: {quantile:.2f} | "
+                    f"F1: {metrics['f1']:.4f} | "
+                    f"Balanced Accuracy: {metrics['balanced_accuracy']:.4f} | "
+                    f"Precision: {metrics['precision']:.4f} | "
+                    f"Recall: {metrics['recall']:.4f}"
+                )
+
+        # ----------------------------------------------------
+        # 3.4 Aggregate results across folds
+        # ----------------------------------------------------
+
+        for quantile in THRESHOLD_QUANTILES:
+
+            quantile_results = [
+                fold for fold in fold_results
+                if fold["threshold_quantile"] == quantile
+            ]
+
+            mean_metrics = {}
+
+            for metric in quantile_results[0]:
+
+                if metric == "threshold_quantile":
+                    continue
+
+                values = [fold[metric] for fold in quantile_results]
+
+                mean_metrics[metric] = np.nanmean(values)
+                mean_metrics[f"{metric}_std"] = np.nanstd(values)
+
+            result = {
+                "model": model_name,
+                "config_index": config_index,
+                "config": config,
+                "threshold_quantile": quantile,
+                **mean_metrics,
+            }
+
+            results.append(result)
+
+    return pd.DataFrame(results)
+
+
+# ============================================================
+# 4. SELECT BEST HYPERPARAMETERS
+# ============================================================
+
+def select_best_config(results_df):
+
+    sorted_results = results_df.sort_values(
+        by=SELECTION_METRIC,
+        ascending=False,
+    )
+
+    best_result = sorted_results.iloc[0]
+
+    return (
+        best_result["config"],
+        best_result["threshold_quantile"],
+        sorted_results,
+    )
+
+
+# ============================================================
+# 5. RUN ALL MODELS
+# ============================================================
+
+def main(X_train, y_train):
+
+    all_results = {}
+
+    best_configs = {}
+
+    # --------------------------------------------------------
+    # 5.1 Run cross-validation for each model
+    # --------------------------------------------------------
+
+    for model_name, model_configs in EXPERIMENTS.items():
+
+        results_df = run_cross_validation(
+            X_train=X_train,
+            y_train=y_train,
+            model_name=model_name,
+            model_configs=model_configs,
+        )
+
+        all_results[model_name] = results_df
+
+        # ----------------------------------------------------
+        # 5.2 Select best configuration
+        # ----------------------------------------------------
+
+        best_config, best_quantile, sorted_results = select_best_config(results_df)
+
+        best_configs[model_name] = {
+            **best_config,
+            "threshold_quantile": best_quantile,
+        }
+
+        print("\n" + "=" * 65)
+        print(f"BEST CONFIGURATION: {model_name}")
+        print("=" * 65)
+
+        print(best_config)
+
+        print(
+            f"Mean {SELECTION_METRIC.upper()}: "
+            f"{sorted_results.iloc[0][SELECTION_METRIC]:.4f}"
+        )
+
+        # ----------------------------------------------------
+        # 5.3 Save results
+        # ----------------------------------------------------
+
+        sorted_results.to_csv(
+            f"{model_name.lower()}_cv_results.csv",
+            index=False,
+        )
+
+    return best_configs,all_results
+
+
+# ============================================================
+# 6. EXECUTION
+# ============================================================
+
+if __name__ == "__main__":
+
+    best_configs, best_quantile, all_results = main(
+        X_train=X_train,
+        y_train=y_train,
+    )
+
+    print("\n" + "=" * 65)
+    print("SELECTED HYPERPARAMETERS")
+    print("=" * 65)
+
+    for model_name, config in best_configs.items():
+        print(f"{model_name}: {config}")
