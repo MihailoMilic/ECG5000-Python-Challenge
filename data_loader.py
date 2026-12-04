@@ -1,6 +1,6 @@
 
 # ============================================================
-# config.py
+# data_loader.py
 # ============================================================
 
 from pathlib import Path
@@ -10,7 +10,7 @@ import pandas as pd
 
 
 # ============================================================
-# 2. Configuration
+# 1. Configuration
 # ============================================================
 
 DATA_DIR = Path(__file__).resolve().parent / "ECG5000"
@@ -23,11 +23,10 @@ NORMAL_CLASS = 1
 
 
 # ============================================================
-# 3. Load Dataset
+# 2. Load Dataset
 # ============================================================
 
 def load_ecg_file(file_path):
-    """Load an ECG5000 file into a DataFrame."""
 
     data = np.loadtxt(file_path)
 
@@ -36,57 +35,52 @@ def load_ecg_file(file_path):
         + [f"value_{i}" for i in range(1, N_FEATURES + 1)]
     )
 
-    dataframe = pd.DataFrame(data, columns=column_names)
+    df = pd.DataFrame(data, columns=column_names)
 
-    dataframe["class"] = dataframe["class"].astype(int)
+    df["class"] = df["class"].astype(int)
 
-    dataframe["binary_label"] = (
-        dataframe["class"] != NORMAL_CLASS
+    df["binary_label"] = (
+        df["class"] != NORMAL_CLASS
     ).astype(int)
 
-    return dataframe
+    return df
 
 
 # ============================================================
-# 4. Prepare Features and Labels
+# 3. Prepare Features and Labels
 # ============================================================
 
-def prepare_data(dataframe):
-    """Separate signal values, binary labels, and original classes."""
+def prepare_data(df):
 
-    X = dataframe.drop(
+    X = df.drop(
         columns=["class", "binary_label"]
     ).to_numpy(dtype=np.float32)
 
-    y = dataframe["binary_label"].to_numpy(dtype=int)
+    y = df["binary_label"].to_numpy(dtype=int)
 
-    original_class = dataframe["class"].to_numpy(dtype=int)
+    original_class = df["class"].to_numpy(dtype=int)
 
     return X, y, original_class
 
 
 # ============================================================
-# 5. Load and Split ECG5000
+# 4. Load and Split ECG5000
 # ============================================================
 
 def load_data():
-    """Load ECG5000 and separate normal and abnormal observations."""
 
-    train_dataframe = load_ecg_file(TRAIN_FILE)
-    test_dataframe = load_ecg_file(TEST_FILE)
+    train_df = load_ecg_file(TRAIN_FILE)
+    test_df = load_ecg_file(TEST_FILE)
 
-    X_train, y_train, original_class_train = prepare_data(train_dataframe)
-    X_test, y_test, original_class_test = prepare_data(test_dataframe)
+    X_train, y_train, original_class_train = prepare_data(train_df)
+    X_test, y_test, original_class_test = prepare_data(test_df)
 
-    # Preserve original row indices
-    train_indices = train_dataframe.index.to_numpy()
-    test_indices = test_dataframe.index.to_numpy()
+    train_indices = train_df.index.to_numpy()
+    test_indices = test_df.index.to_numpy()
 
-    # Separate normal and abnormal training observations
     X_train_normal = X_train[y_train == 0]
     X_train_abnormal = X_train[y_train == 1]
 
-    # Separate normal and abnormal test observations
     X_test_normal = X_test[y_test == 0]
     X_test_abnormal = X_test[y_test == 1]
 
@@ -94,6 +88,7 @@ def load_data():
         "X_train": X_train,
         "X_train_normal": X_train_normal,
         "X_train_abnormal": X_train_abnormal,
+        "X_test": X_test,
         "X_test_normal": X_test_normal,
         "X_test_abnormal": X_test_abnormal,
         "y_train": y_train,

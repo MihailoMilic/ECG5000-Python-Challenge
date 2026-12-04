@@ -37,21 +37,17 @@ def calculate_anomaly_scores(
 ):
 
     # --------------------------------------------------------
-    # 2.1 Transform observations into PCA space
+    # 2.1 Transform and reconstruct observations
     # --------------------------------------------------------
 
     X_transformed = model.transform(X)
-
-    # --------------------------------------------------------
-    # 2.2 Reconstruct observations
-    # --------------------------------------------------------
 
     X_reconstructed = model.inverse_transform(
         X_transformed
     )
 
     # --------------------------------------------------------
-    # 2.3 Calculate reconstruction errors
+    # 2.2 Calculate reconstruction errors
     # --------------------------------------------------------
 
     reconstruction_errors = np.mean(
@@ -91,23 +87,9 @@ def train_and_evaluate_pca(
             "anomaly_scores": anomaly_scores,
         }
 
-    # --------------------------------------------------------
-    # 3.2 Prepare training data
-    # --------------------------------------------------------
-
-    X_train = np.asarray(
-        X_train,
-        dtype=np.float64,
-    )
-
-    if X_val_normal is not None:
-        X_val_normal = np.asarray(
-            X_val_normal,
-            dtype=np.float64,
-        )
 
     # --------------------------------------------------------
-    # 3.3 Train PCA using normal observations only
+    # 3.2 Train PCA using normal observations only
     # --------------------------------------------------------
 
     model = train_pca(
@@ -116,7 +98,7 @@ def train_and_evaluate_pca(
     )
 
     # --------------------------------------------------------
-    # 3.4 Calculate validation anomaly scores (if provided)
+    # 3.3 Calculate validation anomaly scores (if provided)
     # --------------------------------------------------------
 
     if X_val is not None:
@@ -140,7 +122,7 @@ def train_and_evaluate_pca(
         normal_val_scores = None
 
     # --------------------------------------------------------
-    # 3.5 Return results
+    # 3.4 Return results
     # --------------------------------------------------------
 
     return {
@@ -148,12 +130,3 @@ def train_and_evaluate_pca(
         "anomaly_scores": anomaly_scores,
         "normal_val_scores": normal_val_scores,
     }
-
-
-# ============================================================
-# 4. EXECUTION
-# ============================================================
-
-if __name__ == "__main__":
-
-    print("PCA module loaded.")

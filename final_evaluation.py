@@ -6,21 +6,7 @@
 import numpy as np
 import pandas as pd
 
-from sklearn.metrics import (
-    f1_score,
-    balanced_accuracy_score,
-    precision_score,
-    recall_score,
-    roc_auc_score,
-    average_precision_score,
-)
-
 from data_loader import load_data
-from config import (
-    RANDOM_SEED,
-    THRESHOLD_QUANTILES,
-    EXPERIMENTS,
-)
 
 from cross_validation import (
     MODEL_FUNCTIONS,
@@ -30,56 +16,7 @@ from cross_validation import (
 
 
 # ============================================================
-# 1. FINAL MODEL EVALUATION FUNCTION
-# ============================================================
-
-def evaluate_final_model(
-    model_name,
-    X_train_normal,
-    X_test,
-    y_test,
-    best_config,
-):
-
-    model_function = MODEL_FUNCTIONS[model_name]
-
-    # --------------------------------------------------------
-    # 1.1 Train model using all normal training observations
-    # --------------------------------------------------------
-
-    print(f"\nTraining final {model_name} model...")
-
-    fold_output = model_function(
-        X_train=X_train_normal,
-        X_val_normal=None,
-        X_val=None,
-        config=best_config,
-    )
-
-    # --------------------------------------------------------
-    # 1.2 Obtain reconstruction errors / anomaly scores
-    # --------------------------------------------------------
-
-    # The model function should return a fitted model and
-    # a function or method for calculating anomaly scores.
-
-    model = fold_output["model"]
-
-    # --------------------------------------------------------
-    # 1.3 Determine thresholds using normal validation data
-    # --------------------------------------------------------
-
-    # Threshold calibration must use data separate from
-    # the observations used to fit the final model.
-
-    raise NotImplementedError(
-        "Provide a separate normal calibration dataset and "
-        "implement anomaly score calculation for each model."
-    )
-
-
-# ============================================================
-# 2. CALCULATE FINAL METRICS
+# 1. CALCULATE FINAL METRICS
 # ============================================================
 
 def calculate_final_metrics(
@@ -100,7 +37,7 @@ def calculate_final_metrics(
 
 
 # ============================================================
-# 3. PER-CLASS EVALUATION
+# 2. PER-CLASS EVALUATION
 # ============================================================
 
 def calculate_per_class_metrics(
@@ -139,38 +76,6 @@ def calculate_per_class_metrics(
         results.append(row)
 
     return pd.DataFrame(results)
-
-
-# ============================================================
-# SAVE PER-CLASS RESULTS
-# ============================================================
-
-def create_per_class_comparison(final_results):
-
-    rows = []
-
-    for model_name, thresholds in final_results.items():
-
-        for quantile, results in thresholds.items():
-
-            class_metrics = results["class_metrics"]
-
-            for _, row in class_metrics.iterrows():
-
-                rows.append({
-                    "model": model_name,
-                    "threshold_quantile": quantile,
-                    **row.to_dict(),
-                })
-
-    comparison_df = pd.DataFrame(rows)
-
-    comparison_df.to_csv(
-        "final_per_class_comparison.csv",
-        index=False,
-    )
-
-    return comparison_df
 
 
 # ============================================================
@@ -299,7 +204,35 @@ def create_comparison_table(final_results):
     comparison_df = pd.DataFrame(rows)
 
     comparison_df.to_csv(
-        "final_model_comparison.csv",
+        "results/final_model_comparison.csv",
+        index=False,
+    )
+
+    return comparison_df
+
+
+def create_per_class_comparison(final_results):
+
+    rows = []
+
+    for model_name, thresholds in final_results.items():
+
+        for quantile, results in thresholds.items():
+
+            class_metrics = results["class_metrics"]
+
+            for _, row in class_metrics.iterrows():
+
+                rows.append({
+                    "model": model_name,
+                    "threshold_quantile": quantile,
+                    **row.to_dict(),
+                })
+
+    comparison_df = pd.DataFrame(rows)
+
+    comparison_df.to_csv(
+        "results/final_per_class_comparison.csv",
         index=False,
     )
 
@@ -320,30 +253,12 @@ if __name__ == "__main__":
     X_test_normal = data["X_test_normal"]
     X_test_abnormal = data["X_test_abnormal"]
 
-    X_train = np.concatenate(
-        [X_train_normal, X_train_abnormal],
-        axis=0,
-    )
+    y_train = data["y_train"]
 
-    y_train = np.concatenate([
-        np.zeros(len(X_train_normal)),
-        np.ones(len(X_train_abnormal)),
-    ])
+    best_configs, cv_results = run_cross_validation(data)
 
-    best_configs, cv_results = run_cross_validation(
-        X_train=X_train,
-        y_train=y_train,
-    )
-
-    X_test = np.concatenate(
-        [X_test_normal, X_test_abnormal],
-        axis=0,
-    )
-
-    y_test = np.concatenate([
-        np.zeros(len(X_test_normal)),
-        np.ones(len(X_test_abnormal)),
-    ])
+    X_test = data["X_test"]
+    y_test = data["y_test"]
 
     final_results = evaluate_all_models(
         X_train_normal=X_train_normal,

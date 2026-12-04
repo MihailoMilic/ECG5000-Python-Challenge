@@ -229,6 +229,7 @@ def train_model(
         with torch.no_grad():
 
             if val_loader is not None:
+                
                 for (X_batch,) in val_loader:
 
                     X_batch = X_batch.to(DEVICE)
@@ -324,14 +325,6 @@ def train_and_evaluate_mlp(
     # 6.2 Prepare data
     # --------------------------------------------------------
 
-    X_train = np.asarray(X_train, dtype=np.float32)
-
-    if X_val_normal is not None:
-        X_val_normal = np.asarray(
-            X_val_normal,
-            dtype=np.float32,
-        )
-
     input_dim = X_train.shape[1]
 
     train_loader = prepare_dataloader(
@@ -375,10 +368,6 @@ def train_and_evaluate_mlp(
     # 6.5 Calculate validation anomaly scores
     # --------------------------------------------------------
 
-    # --------------------------------------------------------
-# 6.5 Calculate validation anomaly scores
-# --------------------------------------------------------
-
     if X_val is not None:
 
         anomaly_scores = calculate_anomaly_scores(
@@ -395,6 +384,10 @@ def train_and_evaluate_mlp(
 
         anomaly_scores = None
         normal_val_scores = None
+        
+    # --------------------------------------------------------
+    # 6.6 Return results
+    # --------------------------------------------------------
 
     return {
         "model": model,
@@ -402,13 +395,3 @@ def train_and_evaluate_mlp(
         "normal_val_scores": normal_val_scores,
         "training_history": training_history,
     }
-
-
-# ============================================================
-# 7. EXECUTION
-# ============================================================
-
-if __name__ == "__main__":
-
-    print("MLP Autoencoder module loaded.")
-    print("Device:", DEVICE)

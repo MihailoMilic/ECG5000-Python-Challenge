@@ -6,7 +6,7 @@
 import numpy as np
 import pandas as pd
 
-from sklearn.model_selection import StratifiedKFold, KFold
+from sklearn.model_selection import StratifiedKFold
 from sklearn.metrics import (
     f1_score,
     balanced_accuracy_score,
@@ -24,14 +24,13 @@ from config import (
     EXPERIMENTS,
 )
 
-from data_loader import load_data
 from pca import train_and_evaluate_pca
 from mlp_autoencoder import train_and_evaluate_mlp
 from cnn_autoencoder import train_and_evaluate_cnn
 
 
 # ============================================================
-# 0. MODEL TRAINING FUNCTIONS
+# 1. MODEL TRAINING FUNCTIONS
 # ============================================================
 
 MODEL_FUNCTIONS = {
@@ -39,15 +38,6 @@ MODEL_FUNCTIONS = {
     "MLP": train_and_evaluate_mlp,
     "CNN": train_and_evaluate_cnn,
 }
-
-# ============================================================
-# 1. LOAD DATA
-# ============================================================
-
-data = load_data()
-
-X_train = data["X_train"]
-y_train = data["y_train"]
 
 
 # ============================================================
@@ -99,20 +89,14 @@ def calculate_metrics(y_true, y_pred, anomaly_scores, sample_weight=None):
 # ============================================================
 
 def run_cross_validation(
-    X_train,
+    X_train_normal,
+    X_train_abnormal,
     y_train,
     model_name,
     model_configs,
 ):
 
     results = []
-
-    normal_indices = np.where(y_train == 0)[0]
-    abnormal_indices = np.where(y_train == 1)[0]
-
-    normal_data = X_train[normal_indices]
-
-    abnormal_data = X_train[abnormal_indices]
 
     kfold = StratifiedKFold(
         n_splits=N_SPLITS,
@@ -141,27 +125,25 @@ def run_cross_validation(
         # ----------------------------------------------------
 
         for fold, (train_idx, val_idx) in enumerate(
-            kfold.split(normal_data, np.zeros(len(normal_data)))
+            kfold.split(X_train_normal, np.zeros(len(X_train_normal)))
         ):
 
             print(f"\nFold {fold + 1}/{N_SPLITS}")
 
-            X_fold_train = normal_data[train_idx]
-            X_fold_val_normal = normal_data[val_idx]
-
-            # Combine normal and abnormal validation observations
+            X_fold_train = X_train_normal[train_idx]
+            X_fold_val_normal = X_train_normal[val_idx]
             X_fold_val = np.concatenate(
-                [X_fold_val_normal, abnormal_data],
+                [X_fold_val_normal, X_train_abnormal],
                 axis=0,
             )
 
             y_fold_val = np.concatenate([
                 np.zeros(len(X_fold_val_normal)),
-                np.ones(len(abnormal_data)),
+                np.ones(len(X_train_abnormal)),
             ])
             
             # ------------------------------------------------
-            # Calculate validation sample weights
+            # 3.3 Calculate validation sample weights
             # ------------------------------------------------
 
             train_normal_ratio = np.mean(y_train == 0)
@@ -177,7 +159,7 @@ def run_cross_validation(
             )
 
             # ------------------------------------------------
-            # 3.3 Train and evaluate model
+            # 3.4 Train and evaluate model
             # ------------------------------------------------
 
             fold_output = model_function(
@@ -217,7 +199,7 @@ def run_cross_validation(
                 )
 
         # ----------------------------------------------------
-        # 3.4 Aggregate results across folds
+        # 3.5 Aggregate results across folds
         # ----------------------------------------------------
 
         for quantile in THRESHOLD_QUANTILES:
@@ -276,7 +258,11 @@ def select_best_config(results_df):
 # 5. RUN ALL MODELS
 # ============================================================
 
-def main(X_train, y_train):
+def main(data):
+
+    X_train_normal = data["X_train_normal"]
+    X_train_abnormal = data["X_train_abnormal"]
+    y_train = data["y_train"]
 
     all_results = {}
 
@@ -289,7 +275,8 @@ def main(X_train, y_train):
     for model_name, model_configs in EXPERIMENTS.items():
 
         results_df = run_cross_validation(
-            X_train=X_train,
+            X_train_normal=X_train_normal,
+            X_train_abnormal=X_train_abnormal,
             y_train=y_train,
             model_name=model_name,
             model_configs=model_configs,
@@ -324,27 +311,8 @@ def main(X_train, y_train):
         # ----------------------------------------------------
 
         sorted_results.to_csv(
-            f"{model_name.lower()}_cv_results.csv",
+            f"results/{model_name.lower()}_cv_results.csv",
             index=False,
         )
 
     return best_configs,all_results
-
-
-# ============================================================
-# 6. EXECUTION
-# ============================================================
-
-if __name__ == "__main__":
-
-    best_configs, best_quantile, all_results = main(
-        X_train=X_train,
-        y_train=y_train,
-    )
-
-    print("\n" + "=" * 65)
-    print("SELECTED HYPERPARAMETERS")
-    print("=" * 65)
-
-    for model_name, config in best_configs.items():
-        print(f"{model_name}: {config}")
