@@ -16,28 +16,7 @@ from cross_validation import (
 
 
 # ============================================================
-# 1. CALCULATE FINAL METRICS
-# ============================================================
-
-def calculate_final_metrics(
-    y_test,
-    anomaly_scores,
-    threshold,
-):
-
-    y_pred = (anomaly_scores > threshold).astype(int)
-
-    metrics = calculate_metrics(
-        y_true=y_test,
-        y_pred=y_pred,
-        anomaly_scores=anomaly_scores,
-    )
-
-    return metrics, y_pred
-
-
-# ============================================================
-# 2. PER-CLASS EVALUATION
+# 1. PER-CLASS EVALUATION
 # ============================================================
 
 def calculate_per_class_metrics(
@@ -79,7 +58,7 @@ def calculate_per_class_metrics(
 
 
 # ============================================================
-# 3. EVALUATE ALL MODELS
+# 2. EVALUATE ALL MODELS
 # ============================================================
 
 def evaluate_all_models(
@@ -101,7 +80,7 @@ def evaluate_all_models(
         model_function = MODEL_FUNCTIONS[model_name]
 
         # ----------------------------------------------------
-        # 3.1 Train on all normal training observations
+        # 2.1 Train on all normal training observations
         # ----------------------------------------------------
 
                 
@@ -113,7 +92,7 @@ def evaluate_all_models(
         model = output["model"]
 
         # ----------------------------------------------------
-        # 3.2 Calculate training-normal anomaly scores
+        # 2.2 Calculate training-normal anomaly scores
         # ----------------------------------------------------
 
         train_output = model_function(
@@ -125,7 +104,7 @@ def evaluate_all_models(
         train_scores = train_output["anomaly_scores"]
 
         # ----------------------------------------------------
-        # 3.3 Calculate test anomaly scores
+        # 2.3 Calculate test anomaly scores
         # ----------------------------------------------------
 
         test_output = model_function(
@@ -137,7 +116,7 @@ def evaluate_all_models(
         test_scores = test_output["anomaly_scores"]
 
         # ----------------------------------------------------
-        # 3.4 Evaluate selected threshold
+        # 2.4 Evaluate selected threshold
         # ----------------------------------------------------
 
         quantile = best_config["threshold_quantile"]
@@ -178,7 +157,7 @@ def evaluate_all_models(
 
 
 # ============================================================
-# 4. CREATE FINAL COMPARISON TABLE
+# 3. CREATE FINAL COMPARISON TABLE
 # ============================================================
 
 def create_comparison_table(final_results):
@@ -240,7 +219,7 @@ def create_per_class_comparison(final_results):
 
 
 # ============================================================
-# 5. EXECUTION
+# 4. EXECUTION
 # ============================================================
 
 if __name__ == "__main__":
