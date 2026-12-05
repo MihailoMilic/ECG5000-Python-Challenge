@@ -44,6 +44,9 @@ Model selection and threshold tuning are completed before the final test evaluat
 #### Model-specific files: `pca.py`, `mlp.py`, `cnn.py`
 For each model, their respective file contains an implementation of the respective reconstruction-based anomaly detection, including model initialization, training, and prediction. Receives the selected hyperparameters from calling. The same main function is called both for training and predicting, with a `predict_only` parameter controlling this question.
 
+### `plots.py`
+Contains all plotting functions called in the pipeline.
+
 ### `pca_reconstruction.py`
 An additional PCA reconstruction analysis and visualization script. Includes explained variance plot and scree plot to help choose sensible set of numbers of components used in reconstruction. Generated plots are saved as PNG files in a dedicated folder instead of displaying them directly on screen.
 

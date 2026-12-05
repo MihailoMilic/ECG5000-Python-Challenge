@@ -6,6 +6,7 @@
 import numpy as np
 import pandas as pd
 
+from config import RESULTS_PATH
 from data_loader import load_data
 
 from cross_validation import (
@@ -13,6 +14,7 @@ from cross_validation import (
     calculate_metrics,
     main as run_cross_validation,
 )
+from plots import plot_per_class_comparison
 
 
 # ============================================================
@@ -143,6 +145,7 @@ def evaluate_all_models(
         final_results[model_name] = {
             quantile: {
                 "threshold": threshold,
+                "config": dict(list(best_config.items())[:-1]),
                 **metrics,
                 "class_metrics": class_metrics,
             }
@@ -170,6 +173,7 @@ def create_comparison_table(final_results):
 
             rows.append({
                 "model": model_name,
+                "config": results["config"],
                 "threshold_quantile": quantile,
                 "threshold": results["threshold"],
                 "f1": results["f1"],
@@ -183,7 +187,7 @@ def create_comparison_table(final_results):
     comparison_df = pd.DataFrame(rows)
 
     comparison_df.to_csv(
-        "results/final_model_comparison.csv",
+        f"{RESULTS_PATH}/final_model_comparison.csv",
         index=False,
     )
 
@@ -205,15 +209,18 @@ def create_per_class_comparison(final_results):
                 rows.append({
                     "model": model_name,
                     "threshold_quantile": quantile,
+                    "config": results["config"],
                     **row.to_dict(),
                 })
 
     comparison_df = pd.DataFrame(rows)
 
     comparison_df.to_csv(
-        "results/final_per_class_comparison.csv",
+        f"{RESULTS_PATH}/final_per_class_comparison.csv",
         index=False,
     )
+    
+    plot_per_class_comparison(comparison_df)
 
     return comparison_df
 

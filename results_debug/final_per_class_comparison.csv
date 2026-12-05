@@ -1,0 +1,16 @@
+model,threshold_quantile,config,original_class,samples,detected,missed,mean_anomaly_score,median_anomaly_score,false_positive_rate,recall
+PCA,0.95,{'n_components': 6},1.0,2627.0,114.0,2513.0,0.03617481887340546,0.022725118324160576,0.04339550818424058,
+PCA,0.95,{'n_components': 6},2.0,1590.0,1548.0,42.0,0.21410994231700897,0.16963189840316772,,0.9735849056603774
+PCA,0.95,{'n_components': 6},3.0,86.0,83.0,3.0,0.4066588282585144,0.3795241415500641,,0.9651162790697675
+PCA,0.95,{'n_components': 6},4.0,175.0,159.0,16.0,0.20864181220531464,0.15866713225841522,,0.9085714285714286
+PCA,0.95,{'n_components': 6},5.0,22.0,20.0,2.0,0.5311582088470459,0.38513338565826416,,0.9090909090909091
+MLP,0.95,"{'hidden_layers': [128, 64], 'latent_dim': 8, 'learning_rate': 0.001, 'batch_size': 64, 'weight_decay': 0.0}",1.0,2627.0,120.0,2507.0,0.716881513595581,0.6956546902656555,0.04567948229920061,
+MLP,0.95,"{'hidden_layers': [128, 64], 'latent_dim': 8, 'learning_rate': 0.001, 'batch_size': 64, 'weight_decay': 0.0}",2.0,1590.0,1492.0,98.0,0.9597130417823792,0.9643242955207825,,0.9383647798742139
+MLP,0.95,"{'hidden_layers': [128, 64], 'latent_dim': 8, 'learning_rate': 0.001, 'batch_size': 64, 'weight_decay': 0.0}",3.0,86.0,67.0,19.0,0.9316745400428772,0.9567737579345703,,0.7790697674418605
+MLP,0.95,"{'hidden_layers': [128, 64], 'latent_dim': 8, 'learning_rate': 0.001, 'batch_size': 64, 'weight_decay': 0.0}",4.0,175.0,126.0,49.0,0.9120481610298157,0.9166816473007202,,0.72
+MLP,0.95,"{'hidden_layers': [128, 64], 'latent_dim': 8, 'learning_rate': 0.001, 'batch_size': 64, 'weight_decay': 0.0}",5.0,22.0,11.0,11.0,0.8918077945709229,0.8907433152198792,,0.5
+CNN,0.9,"{'channels': [16], 'latent_dim': 32, 'kernel_size': 3, 'learning_rate': 0.001, 'batch_size': 32, 'weight_decay': 0.0}",1.0,2627.0,224.0,2403.0,0.20035581290721893,0.15251807868480682,0.0852683669585078,
+CNN,0.9,"{'channels': [16], 'latent_dim': 32, 'kernel_size': 3, 'learning_rate': 0.001, 'batch_size': 32, 'weight_decay': 0.0}",2.0,1590.0,1579.0,11.0,0.771619439125061,0.7449239492416382,,0.9930817610062893
+CNN,0.9,"{'channels': [16], 'latent_dim': 32, 'kernel_size': 3, 'learning_rate': 0.001, 'batch_size': 32, 'weight_decay': 0.0}",3.0,86.0,83.0,3.0,0.8385173678398132,0.8713424801826477,,0.9651162790697675
+CNN,0.9,"{'channels': [16], 'latent_dim': 32, 'kernel_size': 3, 'learning_rate': 0.001, 'batch_size': 32, 'weight_decay': 0.0}",4.0,175.0,162.0,13.0,0.6391503810882568,0.6176996231079102,,0.9257142857142857
+CNN,0.9,"{'channels': [16], 'latent_dim': 32, 'kernel_size': 3, 'learning_rate': 0.001, 'batch_size': 32, 'weight_decay': 0.0}",5.0,22.0,18.0,4.0,0.772515058517456,0.6905248165130615,,0.8181818181818182

@@ -9,11 +9,13 @@
 
 RANDOM_SEED = 42
 
-N_SPLITS = 5
+N_SPLITS = 2
 
 SELECTION_METRIC = "f1"
 
 THRESHOLD_QUANTILES = [0.80, 0.85, 0.90, 0.95, 0.99]
+
+RESULTS_PATH = "results_debug"
 
 
 # ============================================================
@@ -167,7 +169,7 @@ CNN_CONFIGS = [
 # 5. TRAINING CONFIGURATION
 # ============================================================
 
-MAX_EPOCHS = 200
+MAX_EPOCHS = 2
 
 EARLY_STOPPING_PATIENCE = 15
 
