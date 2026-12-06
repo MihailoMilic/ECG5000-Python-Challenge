@@ -9,7 +9,7 @@
 
 RANDOM_SEED = 42
 
-N_SPLITS = 2
+N_SPLITS = 5
 
 SELECTION_METRIC = "f2"
 
@@ -171,7 +171,7 @@ CNN_CONFIGS = [
 # 5. TRAINING CONFIGURATION
 # ============================================================
 
-MAX_EPOCHS = 2
+MAX_EPOCHS = 200
 
 EARLY_STOPPING_PATIENCE = 15
 
