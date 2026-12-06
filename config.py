@@ -11,11 +11,13 @@ RANDOM_SEED = 42
 
 N_SPLITS = 2
 
-SELECTION_METRIC = "f1"
+SELECTION_METRIC = "f2"
 
 THRESHOLD_QUANTILES = [0.80, 0.85, 0.90, 0.95, 0.99]
 
 RESULTS_PATH = "results_debug"
+
+N_RECONSTRUCTIONS = 4
 
 
 # ============================================================

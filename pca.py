@@ -55,7 +55,7 @@ def calculate_anomaly_scores(
         axis=1,
     )
 
-    return reconstruction_errors
+    return reconstruction_errors, X_reconstructed
 
 
 # ============================================================
@@ -78,13 +78,14 @@ def train_and_evaluate_pca(
 
     if predict_only:
 
-        anomaly_scores = calculate_anomaly_scores(
+        anomaly_scores, reconstructed = calculate_anomaly_scores(
             model=model,
             X=X_test,
         )
 
         return {
             "anomaly_scores": anomaly_scores,
+            "reconstructed": reconstructed,
         }
 
 

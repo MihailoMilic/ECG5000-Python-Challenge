@@ -202,13 +202,14 @@ def train_and_evaluate_cnn(
 
     if predict_only:
 
-        anomaly_scores = calculate_anomaly_scores(
+        anomaly_scores, reconstructed = calculate_anomaly_scores(
             model=model,
             X=X_test,
         )
 
         return {
             "anomaly_scores": anomaly_scores,
+            "reconstructed": reconstructed,
         }
 
     # --------------------------------------------------------
