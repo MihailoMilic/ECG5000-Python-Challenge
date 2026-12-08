@@ -1,0 +1,183 @@
+% Sample file for AES paper
+\documentclass[fleqn,draft]{ipparis_article}
+
+% class options
+% [fleqn] display equations flush left. 
+% [draft] (default) for review, show line numbers
+% [final] for final submission after acceptance, suppress the overfull-box rule and disable line numbers (first run may require clearing cache)
+
+% Metadata Information
+\jyear{2026}
+\jmonth{December}
+
+\usepackage{amsmath}\setlength{\mathindent}{10pt}
+\usepackage{bm}
+
+\usepackage[capitalise]{cleveref}
+  \crefformat{section}{\textsc{Sec.~#2#1#3}}
+  \Crefformat{section}{\textsc{Sec.~#2#1#3}}
+  \crefformat{figure}{{Fig.~#2#1#3}}
+  \Crefformat{figure}{{Fig.~#2#1#3}}
+  \crefformat{table}{{Table~#2#1#3}}
+  \Crefformat{table}{{Table~#2#1#3}}
+
+
+\begin{document}
+
+% Title portion
+\title{ECG Anomaly Detection}
+
+% Page heads {Authors}{Short title}
+\markboth{Jánós, Jóhannesson and Milic}{ECG Anomaly Detection}
+
+%Author Info.
+\authorgroup{
+\author{Róbert Jánó}, \author{Björn Jóhannesson} and \author{Mihailo Milic}
+\email{(jean.dupont@xyz.edu)\quad\quad\quad\quad\quad\quad\quad\quad\quad\quad\quad (jane\_doe@company.com)}
+}
+
+%Abstract
+\abstract{%
+An informative and self-contained abstract of 100 to 200~words must be provided. The abstract should mention the motivation, problem statement, approach, results, and implications of the work, usually with one or two sentences each. The abstract should be written in a single paragraph without citing any references. The \textit{Journal of the Audio Engineering Society} is a modern scientific journal supporting online publishing with colors and a graphical abstract. It is a hybrid access journal publishing both Open Access and traditional papers, the latter being available for subscribers, such as AES members, or at an individual article access fee. If a paper published in the \textit{Journal of the Audio Engineering Society} has been made Open Access, it will have the OA logo next to it and will be freely downloadable from the AES E-Library by anyone, even if they are not an AES member or E-Library subscriber. This example abstract contains 151~words.}
+\maketitle
+
+% Keywords, provide at least 3 keywords
+\begin{keywords}
+Anomaly Detection, Principal Component Analysis, 1D Autoencoders
+\end{keywords}
+
+%Head 1
+\section{Introduction}
+The motivation of the paper.
+\begin{itemize}
+    \item Why automating ECG anomaly detection matters.
+    \item The nature of ECG recordings. Scarcity of labels and variation of abnormalities.
+    \item Thus unsupervised anomaly detection trained on normal ECG readings.
+\end{itemize}
+
+Finish with the research question. Does adding nonlinearity and temporal structure improve upon the PCA baseline? Possibly also something about the computational cost trade-off.
+
+
+\section{Background}{\label{sec:org}}
+
+Talk about reconstruction-based anomaly detection. Discuss the three different models in general.
+
+Principal component analysis (PCA) and autoencoders are techniques often used in reconstruction-based anomaly detection.
+
+The reconstruction loss is calculated by comparing an observation $\mathbf{x}$ with its reconstruction $\hat{\mathbf{x}}$,
+\[
+\mathcal{L}(\mathbf{x},\hat{\mathbf{x}}) = WRONG||\mathbf{x}-\hat{\mathbf{x}}||^2.
+\]
+
+\subsection{Principal Component Analysis}
+
+\begin{equation}
+A(z) = \frac{{a_1  + z^{ - 1} }}{{1 + a_1 z^{ - 1} }},
+\label{eq:transfer_function}
+\end{equation}
+
+\subsection{MLP Autoencoder}
+
+\noindent where $a_1$ and $a_2$ are variables, which should be italicized. They must be explained when they first appear. The equation should be part of the sentence in which it is inserted. Here is another equation, which ends a sentence: 
+\begin{equation}
+\phi (\omega ) =  - \omega  + 2 \arctan \left( {\frac{{a_1 \sin \omega }}{{1 + a_1 \cos \omega }}} \right).
+\label{eq:phase_response}
+\end{equation}
+ 
+\subsection{CNN Autoencoder} 
+Bold characters for matrices can be written in the following way:
+\begin{equation}
+\mathbf{U}\mathbf{U}^\mathrm{H} = \mathbf{U}\mathbf{U}^\mathrm{H} = \mathbf{I}.
+\end{equation}
+
+\begin{figure*}
+\centering
+\includegraphics[trim=0cm 0.5cm 0cm 0.5cm, width=0.7\textwidth]{fig2_example.eps}
+\caption{Figure explaining the general architecture of a CNN.}
+\label{wide_figure}
+\end{figure*}
+
+Illustrations must have informative captions and must be referred to in the text, such as \cref{fig:example_figure}. Figures presenting data must have a label on both the horizontal and the vertical axis, and the numerical scales and units must be indicated. A wide figure may expand over the two columns. \Cref{wide_figure} shows an example. The \texttt{cleveref} \LaTeX package is strongly recommended for cross-referencing numbered items. 
+
+
+
+\section{Data}\label{sec:data}
+Discussion about the dataset\footnote{\url{https://www.kaggle.com/datasets/salsabilahmid/ecg50000}}. Discuss that the data is already normalized, cut into single heartbeats, and that the labeling was automated. Also look into the original paper \cite{Goldberger2000-gi} whether there is more detailed information about the data. We should also talk about the number of recordings for each class of heartbeats, as well as the class imbalance (Tab \ref{table:an_example_table}).
+
+The original data set is a 20 hour ECG recording of a patient with severe congestive heart failure.
+
+Each heartbeat consists of 140 features.
+
+\begin{table}[tb]
+\tabcolsep8.1pt
+\centering
+\caption{Tables should have a brief caption. Highlighting the best result(s) is helpful to readers.}
+\label{table:an_example_table}
+\resizebox{\columnwidth}{!}{%
+{%
+\begin{tabular}{@{}S[table-format=2.0]llc@{}}\toprule
+\multicolumn{1}{c}{Class}& Normal/abnormal & Observations & \multicolumn{1}{c}{Correlation}\\\colrule
+ 1 & Normal     & FB   & \textbf{94}\%\\
+ 2 & Abnormal   & FB   & 33\%\\
+ 3 & Abnormal   & FF   & 76\%\\
+ 4 & Abnormal   & FF   & 41\%\\
+ 5 & Abnormal   & H220 & 45\%\\\botrule
+\end{tabular}}
+}
+\end{table}
+
+Should we also talk about the test, train, and validation split here or does that belong in the methods chapter?
+
+
+\section{Methods}\label{sec:general}
+All material published by the AES, regardless of the type, shall conform to the following requirements unless specifically exempted by Publications Policy or by the Editor.
+
+\subsection{Experimental Setup}
+
+We can talk here about hyperparameter setup, number of epochs, patience (number of bad epochs in a row), etc. Further talking points:
+\begin{itemize}
+    \item Choice of beta value in the F-score
+    \item $k$-fold cross validation
+\end{itemize}
+
+\subsection{Evaluation Metrics}
+
+Talk about the PR-AUC, precision, recall, etc. Also talk about why it is more important to minimize false negatives than false positives?
+
+\section{Results}
+
+Include some tables about the results for each model (and the chosen hyperparameters?) Insert figures here (Fig. \ref{fig:example_figure})
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=82mm]{fig1_example.eps}
+\caption{Insert histograms of reconstruction error for each chosen model here, with the chosen threshold plotted.}
+\label{fig:example_figure}
+\end{figure}
+
+\section{Discussion}
+
+Performance by class. Which type of abnormality does each model catch or struggle with?
+
+
+
+\subsection{Limitations}
+
+The recordings are from a single patient and the results can thus not be generalized to the general population. We are only analyzing single beats instead of longer rhythms.
+
+\section{Conclusion}\label{sec:conc}
+The Conclusion should briefly review the main points of the paper and its relation to the state of the art. However, do not replicate the abstract. All results mentioned in the Conclusion must be deducted from the other parts of the paper. Do not introduce new results in the Conclusion. This section may also speculate on applications and extensions of the results (future work). Many readers browsing technical papers only read the abstract and the Conclusion.
+
+
+% Bibliography
+\bibliography{references.bib}
+\bibliographystyle{references.bst}
+
+%Appendix
+\appendix
+
+\section{\MakeUppercase{Appendix usage}}
+One or more appendixes can appear after the references. Each appendix must have its own title. An appendix can present, for example, a mathematical derivation, pseudo-code, or other additional data that is unsuitable to show in the body of the article. Tables, figures, and equations included in appendixes are numbered based on where they left off in the text (they do not restart with ``1'' or have labels like ``Figure A.2''). Appendix tables, figures, and equation labels match and follow from those of main article tables, figures, and equations.
+
+
+\end{document}
