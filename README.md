@@ -57,7 +57,9 @@ The `results/` folder contains detailed model comparison summaries in CSV format
 These files provide a structured overview of all experiments and their evaluation results, making it easier to compare the different models and configurations. In general, all 3 approaches follow the same general evaluation pipeline, allowing for a consistent comparison of their anomaly detection performance.
 
 ## How to Run
-
+```bash
+pip install -r requirements.txt
+```
 To see the findings of the initial exploratory analysis of the data, run all cells of `explore_dataset.ipynb`.
 
 To execute the complete pipeline, run:
