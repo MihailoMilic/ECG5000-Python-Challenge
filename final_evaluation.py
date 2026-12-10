@@ -6,12 +6,25 @@
 import numpy as np
 import pandas as pd
 
+from config import (
+    N_RECONSTRUCTIONS,
+    RESULTS_PATH, 
+    THRESHOLD_QUANTILES, 
+    EXPERIMENTS, 
+    SELECTION_METRIC,
+)
 from data_loader import load_data
 
 from cross_validation import (
     MODEL_FUNCTIONS,
     calculate_metrics,
     main as run_cross_validation,
+)
+from plots import (
+    plot_per_class_comparison, 
+    plot_error_distributions,
+    plot_parameters_vs_performance,
+    plot_abnormal_reconstructions,
 )
 
 
@@ -56,9 +69,21 @@ def calculate_per_class_metrics(
 
     return pd.DataFrame(results)
 
+# ============================================================
+# 2. COUNT TRAINABLE PARAMETERS
+# ============================================================
+
+def count_trainable_parameters(model):
+
+    return sum(
+        parameter.numel()
+        for parameter in model.parameters()
+        if parameter.requires_grad
+    )
+
 
 # ============================================================
-# 2. EVALUATE ALL MODELS
+# 3. EVALUATE ALL MODELS
 # ============================================================
 
 def evaluate_all_models(
@@ -70,6 +95,8 @@ def evaluate_all_models(
 ):
 
     final_results = {}
+    model_parameters = {}
+    trained_models = {}
 
     for model_name, best_config in best_configs.items():
 
@@ -80,7 +107,7 @@ def evaluate_all_models(
         model_function = MODEL_FUNCTIONS[model_name]
 
         # ----------------------------------------------------
-        # 2.1 Train on all normal training observations
+        # 3.1 Train on all normal training observations
         # ----------------------------------------------------
 
                 
@@ -90,9 +117,14 @@ def evaluate_all_models(
         )
 
         model = output["model"]
+        trained_models[model_name] = model
+        
+        
+        if model_name in list(EXPERIMENTS.keys())[1:]:
+            model_parameters[model_name] = count_trainable_parameters(model)
 
         # ----------------------------------------------------
-        # 2.2 Calculate training-normal anomaly scores
+        # 3.2 Calculate training-normal anomaly scores
         # ----------------------------------------------------
 
         train_output = model_function(
@@ -104,7 +136,7 @@ def evaluate_all_models(
         train_scores = train_output["anomaly_scores"]
 
         # ----------------------------------------------------
-        # 2.3 Calculate test anomaly scores
+        # 3.3 Calculate test anomaly scores
         # ----------------------------------------------------
 
         test_output = model_function(
@@ -114,9 +146,17 @@ def evaluate_all_models(
         )
 
         test_scores = test_output["anomaly_scores"]
+        
+        plot_error_distributions(
+            model_name=model_name,
+            normal_training_errors=train_scores,
+            normal_test_errors=test_scores[y_test == 0],
+            abnormal_test_errors=test_scores[y_test == 1],
+            threshold_quantiles=THRESHOLD_QUANTILES,
+        )
 
         # ----------------------------------------------------
-        # 2.4 Evaluate selected threshold
+        # 3.4 Evaluate selected threshold
         # ----------------------------------------------------
 
         quantile = best_config["threshold_quantile"]
@@ -143,6 +183,7 @@ def evaluate_all_models(
         final_results[model_name] = {
             quantile: {
                 "threshold": threshold,
+                "config": dict(list(best_config.items())[:-1]),
                 **metrics,
                 "class_metrics": class_metrics,
             }
@@ -153,11 +194,11 @@ def evaluate_all_models(
         for metric, value in metrics.items():
             print(f"{metric}: {value:.4f}")
 
-    return final_results
+    return final_results, model_parameters, trained_models
 
 
 # ============================================================
-# 3. CREATE FINAL COMPARISON TABLE
+# 4. CREATE FINAL COMPARISON TABLE
 # ============================================================
 
 def create_comparison_table(final_results):
@@ -170,8 +211,10 @@ def create_comparison_table(final_results):
 
             rows.append({
                 "model": model_name,
+                "config": results["config"],
                 "threshold_quantile": quantile,
                 "threshold": results["threshold"],
+                "f2": results["f2"],
                 "f1": results["f1"],
                 "balanced_accuracy": results["balanced_accuracy"],
                 "precision": results["precision"],
@@ -183,7 +226,7 @@ def create_comparison_table(final_results):
     comparison_df = pd.DataFrame(rows)
 
     comparison_df.to_csv(
-        "results/final_model_comparison.csv",
+        f"{RESULTS_PATH}/final_model_comparison.csv",
         index=False,
     )
 
@@ -205,21 +248,24 @@ def create_per_class_comparison(final_results):
                 rows.append({
                     "model": model_name,
                     "threshold_quantile": quantile,
+                    "config": results["config"],
                     **row.to_dict(),
                 })
 
     comparison_df = pd.DataFrame(rows)
 
     comparison_df.to_csv(
-        "results/final_per_class_comparison.csv",
+        f"{RESULTS_PATH}/final_per_class_comparison.csv",
         index=False,
     )
+    
+    plot_per_class_comparison(comparison_df)
 
     return comparison_df
 
 
 # ============================================================
-# 4. EXECUTION
+# 5. EXECUTION
 # ============================================================
 
 if __name__ == "__main__":
@@ -239,7 +285,7 @@ if __name__ == "__main__":
     X_test = data["X_test"]
     y_test = data["y_test"]
 
-    final_results = evaluate_all_models(
+    final_results, model_parameters, trained_models = evaluate_all_models(
         X_train_normal=X_train_normal,
         X_test=X_test,
         y_test=y_test,
@@ -248,6 +294,19 @@ if __name__ == "__main__":
     )
 
     comparison_df = create_comparison_table(final_results)
+    
+    plot_parameters_vs_performance(
+        model_parameters=model_parameters,
+        comparison_df=comparison_df,
+        metric=SELECTION_METRIC,
+    )
+    
+    plot_abnormal_reconstructions(
+        X_test=X_test,
+        original_class_test=data["original_class_test"],
+        models=trained_models,
+        n_samples=N_RECONSTRUCTIONS,
+    )
     
     print("\nFINAL MODEL COMPARISON")
     print(comparison_df.to_string(index=False))

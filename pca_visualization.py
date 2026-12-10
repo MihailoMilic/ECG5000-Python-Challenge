@@ -28,7 +28,7 @@ from data_loader import load_data
 PLOT_PATH = "plots"
 
 N_RELEVANT_COMPONENTS = 6
-N_SHOWN_COMPONENTS = 4
+N_SHOWN_EXAMPLES = 3
 N_RECONSTRUCTIONS = 4
 
 N_NULL_ITERATIONS = 100
@@ -112,7 +112,7 @@ ax.legend()
 
 plt.tight_layout()
 plt.savefig(
-    f"{PLOT_PATH}/02_pca_cumulative_explained_variance.png",
+    f"{PLOT_PATH}/01_pca_cumulative_explained_variance.png",
     dpi=300,
     bbox_inches="tight",
 )
@@ -122,14 +122,6 @@ plt.close()
 # ============================================================
 # 4. SCREE PLOT AND NULL SCREE (PARALLEL ANALYSIS)
 # ============================================================
-
-# ------------------------------------------------------------
-# Generate null eigenvalues by independently permuting
-# each feature across observations.
-#
-# This preserves the marginal distribution of each ECG
-# time point while removing correlations between time points.
-# ------------------------------------------------------------
 
 null_eigenvalues = np.zeros(
     (N_NULL_ITERATIONS, pca.n_components_)
@@ -221,7 +213,7 @@ ax.legend()
 
 plt.tight_layout()
 plt.savefig(
-    f"{PLOT_PATH}/01_pca_null_scree_plot.png",
+    f"{PLOT_PATH}/02_pca_null_scree_plot.png",
     dpi=300,
     bbox_inches="tight",
 )
@@ -313,7 +305,7 @@ X_test_reconstructed_abnormal = reconstruct_signals(
 # ============================================================
 
 n_shown = min(
-    N_SHOWN_COMPONENTS,
+    N_SHOWN_EXAMPLES,
     len(X_train_normal),
     len(X_test_normal),
     len(X_test_abnormal),
@@ -322,7 +314,7 @@ n_shown = min(
 fig, axes = plt.subplots(
     n_shown,
     3,
-    figsize=(15, 2.8 * n_shown),
+    figsize=(15, 3.8 * n_shown),
     sharex=True,
 )
 

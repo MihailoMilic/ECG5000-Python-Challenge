@@ -9,6 +9,7 @@ import pandas as pd
 from sklearn.model_selection import StratifiedKFold
 from sklearn.metrics import (
     f1_score,
+    fbeta_score, 
     balanced_accuracy_score,
     precision_score,
     recall_score,
@@ -19,10 +20,12 @@ from sklearn.metrics import (
 from config import (
     RANDOM_SEED,
     N_SPLITS,
+    RESULTS_PATH,
     SELECTION_METRIC,
     THRESHOLD_QUANTILES,
     EXPERIMENTS,
 )
+from plots import plot_learning_curves
 
 from pca import train_and_evaluate_pca
 from mlp_autoencoder import train_and_evaluate_mlp
@@ -47,6 +50,12 @@ MODEL_FUNCTIONS = {
 def calculate_metrics(y_true, y_pred, anomaly_scores, sample_weight=None):
 
     metrics = {
+        "f2": fbeta_score(
+            y_true, y_pred,
+            beta=2,
+            zero_division=0,
+            sample_weight=sample_weight,
+        ),
         "f1": f1_score(
             y_true, y_pred,
             zero_division=0,
@@ -85,7 +94,29 @@ def calculate_metrics(y_true, y_pred, anomaly_scores, sample_weight=None):
 
 
 # ============================================================
-# 3. CROSS-VALIDATION FUNCTION
+# 3. MEAN HISTORY CALCULATION
+# ============================================================
+
+def calculate_mean_history(fold_histories):
+    n_epochs = min(len(h["train_loss"]) for h in fold_histories)
+
+    mean_train_loss = np.mean(
+        [h["train_loss"][:n_epochs] for h in fold_histories],
+        axis=0,
+    )
+
+    mean_val_loss = np.mean(
+        [h["val_loss"][:n_epochs] for h in fold_histories],
+        axis=0,
+    )
+
+    return {
+        "train_loss": mean_train_loss,
+        "val_loss": mean_val_loss,
+    }
+
+# ============================================================
+# 4. CROSS-VALIDATION FUNCTION
 # ============================================================
 
 def run_cross_validation(
@@ -97,6 +128,8 @@ def run_cross_validation(
 ):
 
     results = []
+    
+    all_fold_histories = {}
 
     kfold = StratifiedKFold(
         n_splits=N_SPLITS,
@@ -107,7 +140,7 @@ def run_cross_validation(
     model_function = MODEL_FUNCTIONS[model_name]
 
     # --------------------------------------------------------
-    # 3.1 Iterate through hyperparameter configurations
+    # 4.1 Iterate through hyperparameter configurations
     # --------------------------------------------------------
 
     for config_index, config in enumerate(model_configs):
@@ -119,9 +152,11 @@ def run_cross_validation(
         print("=" * 65)
 
         fold_results = []
+        
+        fold_histories = []
 
         # ----------------------------------------------------
-        # 3.2 Iterate through folds
+        # 4.2 Iterate through folds
         # ----------------------------------------------------
 
         for fold, (train_idx, val_idx) in enumerate(
@@ -143,7 +178,7 @@ def run_cross_validation(
             ])
             
             # ------------------------------------------------
-            # 3.3 Calculate validation sample weights
+            # 4.3 Calculate validation sample weights
             # ------------------------------------------------
 
             train_normal_ratio = np.mean(y_train == 0)
@@ -159,7 +194,7 @@ def run_cross_validation(
             )
 
             # ------------------------------------------------
-            # 3.4 Train and evaluate model
+            # 4.4 Train and evaluate model
             # ------------------------------------------------
 
             fold_output = model_function(
@@ -168,9 +203,12 @@ def run_cross_validation(
                 X_val=X_fold_val,
                 config=config,
             )
+            
+            if "training_history" in fold_output:
+                fold_histories.append(fold_output["training_history"])
 
-            anomaly_scores = fold_output["anomaly_scores"]
-            normal_val_scores = fold_output["normal_val_scores"]
+            anomaly_scores, reconstructed = fold_output["anomaly_scores"]
+            normal_val_scores, normal_val_reconstructed = fold_output["normal_val_scores"]
 
             for quantile in THRESHOLD_QUANTILES:
 
@@ -192,14 +230,18 @@ def run_cross_validation(
 
                 print(
                     f"Quantile: {quantile:.2f} | "
+                    f"F2: {metrics['f2']:.4f} | "
                     f"F1: {metrics['f1']:.4f} | "
                     f"Balanced Accuracy: {metrics['balanced_accuracy']:.4f} | "
                     f"Precision: {metrics['precision']:.4f} | "
                     f"Recall: {metrics['recall']:.4f}"
                 )
+                
+        if fold_histories:
+            all_fold_histories[config_index] = fold_histories
 
         # ----------------------------------------------------
-        # 3.5 Aggregate results across folds
+        # 4.5 Aggregate results across folds
         # ----------------------------------------------------
 
         for quantile in THRESHOLD_QUANTILES:
@@ -231,11 +273,11 @@ def run_cross_validation(
 
             results.append(result)
 
-    return pd.DataFrame(results)
+    return pd.DataFrame(results), all_fold_histories
 
 
 # ============================================================
-# 4. SELECT BEST HYPERPARAMETERS
+# 5. SELECT BEST HYPERPARAMETERS
 # ============================================================
 
 def select_best_config(results_df):
@@ -255,7 +297,7 @@ def select_best_config(results_df):
 
 
 # ============================================================
-# 5. RUN ALL MODELS
+# 6. RUN ALL MODELS
 # ============================================================
 
 def main(data):
@@ -267,14 +309,16 @@ def main(data):
     all_results = {}
 
     best_configs = {}
+    
+    best_histories = {}
 
     # --------------------------------------------------------
-    # 5.1 Run cross-validation for each model
+    # 6.1 Run cross-validation for each model
     # --------------------------------------------------------
 
     for model_name, model_configs in EXPERIMENTS.items():
 
-        results_df = run_cross_validation(
+        results_df, config_histories = run_cross_validation(
             X_train_normal=X_train_normal,
             X_train_abnormal=X_train_abnormal,
             y_train=y_train,
@@ -285,10 +329,25 @@ def main(data):
         all_results[model_name] = results_df
 
         # ----------------------------------------------------
-        # 5.2 Select best configuration
+        # 6.2 Select best configuration
         # ----------------------------------------------------
 
         best_config, best_quantile, sorted_results = select_best_config(results_df)
+        
+        best_config_index = int(sorted_results.iloc[0]["config_index"])
+
+        if best_config_index in config_histories:
+            best_histories[model_name] = config_histories[best_config_index]
+            
+        if "MLP" in best_histories and "CNN" in best_histories:
+
+            mlp_mean_history = calculate_mean_history(best_histories["MLP"])
+            cnn_mean_history = calculate_mean_history(best_histories["CNN"])
+
+            plot_learning_curves(
+                mlp_history=mlp_mean_history,
+                cnn_history=cnn_mean_history,
+            )
 
         best_configs[model_name] = {
             **best_config,
@@ -307,11 +366,11 @@ def main(data):
         )
 
         # ----------------------------------------------------
-        # 5.3 Save results
+        # 6.3 Save results
         # ----------------------------------------------------
 
         sorted_results.to_csv(
-            f"results/{model_name.lower()}_cv_results.csv",
+            f"{RESULTS_PATH}/{model_name.lower()}_cv_results.csv",
             index=False,
         )
 

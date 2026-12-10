@@ -149,7 +149,7 @@ def calculate_anomaly_scores(
             dim=1,
         )
 
-    return reconstruction_errors.cpu().numpy()
+    return reconstruction_errors.cpu().numpy(), reconstructed.cpu().numpy()
 
 
 # ============================================================
@@ -312,13 +312,14 @@ def train_and_evaluate_mlp(
 
     if predict_only:
 
-        anomaly_scores = calculate_anomaly_scores(
+        anomaly_scores, reconstructed = calculate_anomaly_scores(
             model=model,
             X=X_test,
         )
 
         return {
             "anomaly_scores": anomaly_scores,
+            "reconstructed": reconstructed,
         }
 
     # --------------------------------------------------------
