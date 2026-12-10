@@ -131,6 +131,11 @@ def run_cross_validation(
     
     all_fold_histories = {}
 
+    # Out-of-fold reconstruction errors of the normal training beats:
+    # every normal beat is in exactly one validation fold, so each gets
+    # an error from a model that did not train on it.
+    all_oof_normal_scores = {}
+
     kfold = StratifiedKFold(
         n_splits=N_SPLITS,
         shuffle=True,
@@ -154,6 +159,8 @@ def run_cross_validation(
         fold_results = []
         
         fold_histories = []
+
+        oof_normal_scores = np.full(len(X_train_normal), np.nan)
 
         # ----------------------------------------------------
         # 4.2 Iterate through folds
@@ -210,6 +217,8 @@ def run_cross_validation(
             anomaly_scores, reconstructed = fold_output["anomaly_scores"]
             normal_val_scores, normal_val_reconstructed = fold_output["normal_val_scores"]
 
+            oof_normal_scores[val_idx] = normal_val_scores
+
             for quantile in THRESHOLD_QUANTILES:
 
                 threshold = np.quantile(normal_val_scores, quantile)
@@ -239,6 +248,8 @@ def run_cross_validation(
                 
         if fold_histories:
             all_fold_histories[config_index] = fold_histories
+
+        all_oof_normal_scores[config_index] = oof_normal_scores
 
         # ----------------------------------------------------
         # 4.5 Aggregate results across folds
@@ -273,7 +284,7 @@ def run_cross_validation(
 
             results.append(result)
 
-    return pd.DataFrame(results), all_fold_histories
+    return pd.DataFrame(results), all_fold_histories, all_oof_normal_scores
 
 
 # ============================================================
@@ -312,13 +323,15 @@ def main(data):
     
     best_histories = {}
 
+    best_oof_normal_scores = {}
+
     # --------------------------------------------------------
     # 6.1 Run cross-validation for each model
     # --------------------------------------------------------
 
     for model_name, model_configs in EXPERIMENTS.items():
 
-        results_df, config_histories = run_cross_validation(
+        results_df, config_histories, config_oof_scores = run_cross_validation(
             X_train_normal=X_train_normal,
             X_train_abnormal=X_train_abnormal,
             y_train=y_train,
@@ -349,8 +362,30 @@ def main(data):
                 cnn_history=cnn_mean_history,
             )
 
+        # Neural models: the final retraining on all normals has no
+        # validation data for early stopping, so it trains for the mean
+        # best epoch of this configuration across the CV folds.
+        epoch_setting = {}
+
+        if best_config_index in config_histories:
+            fold_best_epochs = [
+                history["best_epoch"]
+                for history in config_histories[best_config_index]
+            ]
+            epoch_setting["n_epochs"] = int(round(np.mean(fold_best_epochs)))
+            print(f"Best epochs per fold: {fold_best_epochs}")
+
+        # Anomaly threshold: the selected quantile of the out-of-fold
+        # errors of normal training beats. Errors of the final model on
+        # its own training data are lower than on unseen beats, so a
+        # quantile of those would put the threshold too low.
+        oof_scores = config_oof_scores[best_config_index]
+        best_oof_normal_scores[model_name] = oof_scores
+
         best_configs[model_name] = {
             **best_config,
+            **epoch_setting,
+            "threshold": float(np.quantile(oof_scores, best_quantile)),
             "threshold_quantile": best_quantile,
         }
 
@@ -374,4 +409,4 @@ def main(data):
             index=False,
         )
 
-    return best_configs,all_results
+    return best_configs, all_results, best_oof_normal_scores

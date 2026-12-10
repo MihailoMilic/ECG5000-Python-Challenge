@@ -254,6 +254,7 @@ def train_and_evaluate_cnn(
         val_loader=val_loader,
         learning_rate=config["learning_rate"],
         weight_decay=config["weight_decay"],
+        n_epochs=config.get("n_epochs"),
     )
 
     # --------------------------------------------------------
