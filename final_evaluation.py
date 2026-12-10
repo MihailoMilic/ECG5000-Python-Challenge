@@ -92,6 +92,7 @@ def evaluate_all_models(
     y_test,
     original_class_test,
     best_configs,
+    oof_normal_scores,
 ):
 
     final_results = {}
@@ -124,18 +125,6 @@ def evaluate_all_models(
             model_parameters[model_name] = count_trainable_parameters(model)
 
         # ----------------------------------------------------
-        # 3.2 Calculate training-normal anomaly scores
-        # ----------------------------------------------------
-
-        train_output = model_function(
-            model=model,
-            X_test=X_train_normal,
-            predict_only=True,
-        )
-
-        train_scores = train_output["anomaly_scores"]
-
-        # ----------------------------------------------------
         # 3.3 Calculate test anomaly scores
         # ----------------------------------------------------
 
@@ -149,7 +138,7 @@ def evaluate_all_models(
         
         plot_error_distributions(
             model_name=model_name,
-            normal_training_errors=train_scores,
+            normal_validation_errors=oof_normal_scores[model_name],
             normal_test_errors=test_scores[y_test == 0],
             abnormal_test_errors=test_scores[y_test == 1],
             threshold_quantiles=THRESHOLD_QUANTILES,
@@ -159,12 +148,12 @@ def evaluate_all_models(
         # 3.4 Evaluate selected threshold
         # ----------------------------------------------------
 
+        # Threshold fixed in cross-validation (quantile of out-of-fold
+        # normal errors), not recomputed on the final model's own
+        # training errors.
         quantile = best_config["threshold_quantile"]
 
-        threshold = np.quantile(
-            train_scores,
-            quantile,
-        )
+        threshold = best_config["threshold"]
 
         y_pred = (test_scores > threshold).astype(int)
 
@@ -183,7 +172,11 @@ def evaluate_all_models(
         final_results[model_name] = {
             quantile: {
                 "threshold": threshold,
-                "config": dict(list(best_config.items())[:-1]),
+                "config": {
+                    key: value
+                    for key, value in best_config.items()
+                    if key not in ("threshold", "threshold_quantile")
+                },
                 **metrics,
                 "class_metrics": class_metrics,
             }
@@ -280,7 +273,7 @@ if __name__ == "__main__":
 
     y_train = data["y_train"]
 
-    best_configs, cv_results = run_cross_validation(data)
+    best_configs, cv_results, oof_normal_scores = run_cross_validation(data)
 
     X_test = data["X_test"]
     y_test = data["y_test"]
@@ -291,6 +284,7 @@ if __name__ == "__main__":
         y_test=y_test,
         original_class_test=data["original_class_test"],
         best_configs=best_configs,
+        oof_normal_scores=oof_normal_scores,
     )
 
     comparison_df = create_comparison_table(final_results)

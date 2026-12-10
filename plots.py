@@ -83,7 +83,7 @@ def plot_per_class_comparison(comparison_df):
 
 def plot_error_distributions(
     model_name,
-    normal_training_errors,
+    normal_validation_errors,
     normal_test_errors,
     abnormal_test_errors,
     threshold_quantiles,
@@ -91,8 +91,8 @@ def plot_error_distributions(
 
     fig, ax = plt.subplots(figsize=(11, 6))
 
-    ax.hist(normal_training_errors, bins=50, alpha=0.2,
-            density=True, label="Normal training")
+    ax.hist(normal_validation_errors, bins=50, alpha=0.2,
+            density=True, label="Normal training (out-of-fold CV)")
 
     ax.hist(normal_test_errors, bins=50, alpha=0.5,
             density=True, label="Normal test")
@@ -101,7 +101,7 @@ def plot_error_distributions(
             density=True, label="Abnormal test")
 
     for quantile in threshold_quantiles:
-        threshold = np.percentile(normal_training_errors, quantile * 100)
+        threshold = np.percentile(normal_validation_errors, quantile * 100)
 
         ax.axvline(
             threshold,

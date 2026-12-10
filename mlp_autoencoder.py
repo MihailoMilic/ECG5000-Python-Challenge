@@ -162,7 +162,22 @@ def train_model(
     val_loader,
     learning_rate,
     weight_decay,
+    n_epochs=None,
 ):
+    # With validation data: early stopping, up to MAX_EPOCHS, and the
+    # weights from the best validation epoch are restored.
+    # Without validation data (final retraining on all normals): train
+    # for exactly n_epochs, the epoch count chosen in cross-validation.
+
+    use_early_stopping = val_loader is not None
+
+    if not use_early_stopping and n_epochs is None:
+        raise ValueError(
+            "Training without validation data needs n_epochs "
+            "(the number of epochs chosen in cross-validation)."
+        )
+
+    max_epochs = MAX_EPOCHS if use_early_stopping else n_epochs
 
     criterion = nn.MSELoss()
 
@@ -176,6 +191,8 @@ def train_model(
 
     best_model_state = None
 
+    best_epoch = max_epochs
+
     patience_counter = 0
 
     training_history = {
@@ -187,7 +204,7 @@ def train_model(
     # 5.1 Training loop
     # --------------------------------------------------------
 
-    for epoch in range(MAX_EPOCHS):
+    for epoch in range(max_epochs):
 
         model.train()
 
@@ -247,15 +264,27 @@ def train_model(
             mean_val_loss = np.mean(val_losses)
         else:
             mean_val_loss = np.nan
-            print("WARNING: Validation set is empty.")
+            if use_early_stopping:
+                print("WARNING: Validation set is empty.")
 
         training_history["val_loss"].append(
             mean_val_loss
         )
 
+        if (epoch + 1) % 20 == 0:
+
+            print(
+                f"Epoch {epoch + 1}/{max_epochs} | "
+                f"Train Loss: {mean_train_loss:.6f} | "
+                f"Val Loss: {mean_val_loss:.6f}"
+            )
+
         # ----------------------------------------------------
-        # 5.3 Early stopping
+        # 5.3 Early stopping (only when validation data exists)
         # ----------------------------------------------------
+
+        if not use_early_stopping:
+            continue
 
         if mean_val_loss < best_val_loss - MIN_DELTA:
 
@@ -265,19 +294,13 @@ def train_model(
                 model.state_dict()
             )
 
+            best_epoch = epoch + 1
+
             patience_counter = 0
 
         else:
 
             patience_counter += 1
-
-        if (epoch + 1) % 20 == 0:
-
-            print(
-                f"Epoch {epoch + 1}/{MAX_EPOCHS} | "
-                f"Train Loss: {mean_train_loss:.6f} | "
-                f"Val Loss: {mean_val_loss:.6f}"
-            )
 
         if patience_counter >= EARLY_STOPPING_PATIENCE:
 
@@ -288,6 +311,10 @@ def train_model(
     if best_model_state is not None:
 
         model.load_state_dict(best_model_state)
+
+    # Epoch whose weights are returned: the best validation epoch,
+    # or n_epochs when training without validation data.
+    training_history["best_epoch"] = best_epoch
 
     return model, training_history
 
@@ -363,6 +390,7 @@ def train_and_evaluate_mlp(
         val_loader=val_loader,
         learning_rate=config["learning_rate"],
         weight_decay=config["weight_decay"],
+        n_epochs=config.get("n_epochs"),
     )
 
     # --------------------------------------------------------

@@ -23,74 +23,45 @@ N_RECONSTRUCTIONS = 4
 # ============================================================
 # 2. PCA HYPERPARAMETERS
 # ============================================================
+#
+# Chosen with hyperparameter_sweeps.py (5-fold CV on the training
+# data only, results in results_sweeps/). Only the threshold
+# quantile is still selected by the cross-validation in
+# final_evaluation.py.
+#
+# Selection rule: highest validation PR-AUC, but if several
+# options are within noise of the best (differences ~0.002, while
+# the std over folds is 0.03-0.04 and over seeds up to 0.013),
+# take the simplest one.
 
+# Latent sweep, k = 1..16, 24, 32: k = 2 has the best validation
+# PR-AUC (0.978) and F2 (0.983). More components reconstruct normal
+# beats better but also reconstruct abnormal ones, so detection drops.
 PCA_CONFIGS = [
-    {"n_components": 4},
-    {"n_components": 6},
-    {"n_components": 10},
+    {"n_components": 2},
 ]
 
 
 # ============================================================
 # 3. MLP AUTOENCODER HYPERPARAMETERS
 # ============================================================
+#
+# Latent sweep (2-32, hidden [64, 32]): flat, 0.973-0.980 PR-AUC;
+# latent 16 best (0.980) with the smallest seed spread.
+# Architecture sweep at latent 16:
+#   [64] / [128]          0.971 / 0.968  (best reconstruction, worst detection)
+#   [64, 32]              0.980          <- chosen, 23k parameters
+#   [128, 64] / [256, 128] 0.978 / 0.978 (2-6x parameters, no gain)
+#   [128, 64, 32]         0.974          (trains worse)
+# Learning rate, batch size and weight decay are fixed, not tuned.
 
 MLP_CONFIGS = [
     {
-        "hidden_layers": [64],
-        "latent_dim": 32,
-        "learning_rate": 0.001,
-        "batch_size": 32,
-        "weight_decay": 0.0,
-    },
-    {
-        "hidden_layers": [64],
-        "latent_dim": 16,
-        "learning_rate": 0.001,
-        "batch_size": 32,
-        "weight_decay": 0.0,
-    },
-    {
-        "hidden_layers": [64],
-        "latent_dim": 8,
-        "learning_rate": 0.001,
-        "batch_size": 32,
-        "weight_decay": 0.0,
-    },
-    {
         "hidden_layers": [64, 32],
         "latent_dim": 16,
         "learning_rate": 0.001,
         "batch_size": 32,
         "weight_decay": 0.0,
-    },
-    {
-        "hidden_layers": [64, 32],
-        "latent_dim": 8,
-        "learning_rate": 0.001,
-        "batch_size": 32,
-        "weight_decay": 0.0,
-    },
-    {
-        "hidden_layers": [128, 64],
-        "latent_dim": 16,
-        "learning_rate": 0.001,
-        "batch_size": 32,
-        "weight_decay": 0.0,
-    },
-    {
-        "hidden_layers": [128, 64],
-        "latent_dim": 8,
-        "learning_rate": 0.001,
-        "batch_size": 64,
-        "weight_decay": 0.0,
-    },
-    {
-        "hidden_layers": [64, 32],
-        "latent_dim": 16,
-        "learning_rate": 0.0005,
-        "batch_size": 32,
-        "weight_decay": 0.0001,
     },
 ]
 
@@ -98,71 +69,23 @@ MLP_CONFIGS = [
 # ============================================================
 # 4. 1D CNN AUTOENCODER HYPERPARAMETERS
 # ============================================================
+#
+# Latent sweep (2-32, channels [16, 32], kernel 3): clear peak at
+# latent 8 (0.979); 16 and 32 drop to 0.957-0.965.
+# Architecture sweep at latent 8:
+#   channels [16]                     0.963  (too shallow)
+#   [16, 32] / [32, 64] / [16, 32, 64] 0.979 / 0.979 / 0.979
+#   kernel 3 / 5 / 7 / 9 ([16, 32])    0.979 / 0.978 / 0.980 / 0.980
+# Chosen: [16, 32], kernel 3, the simplest in the top group.
 
 CNN_CONFIGS = [
     {
-        "channels": [16],
-        "latent_dim": 32,
-        "kernel_size": 3,
-        "learning_rate": 0.001,
-        "batch_size": 32,
-        "weight_decay": 0.0,
-    },
-    {
-        "channels": [16],
-        "latent_dim": 16,
-        "kernel_size": 3,
-        "learning_rate": 0.001,
-        "batch_size": 32,
-        "weight_decay": 0.0,
-    },
-    {
-        "channels": [16],
-        "latent_dim": 8,
-        "kernel_size": 3,
-        "learning_rate": 0.001,
-        "batch_size": 32,
-        "weight_decay": 0.0,
-    },
-    {
-        "channels": [16, 32],
-        "latent_dim": 16,
-        "kernel_size": 3,
-        "learning_rate": 0.001,
-        "batch_size": 32,
-        "weight_decay": 0.0,
-    },
-    {
         "channels": [16, 32],
         "latent_dim": 8,
         "kernel_size": 3,
         "learning_rate": 0.001,
         "batch_size": 32,
         "weight_decay": 0.0,
-    },
-    {
-        "channels": [32, 64],
-        "latent_dim": 16,
-        "kernel_size": 3,
-        "learning_rate": 0.001,
-        "batch_size": 32,
-        "weight_decay": 0.0,
-    },
-    {
-        "channels": [16, 32],
-        "latent_dim": 16,
-        "kernel_size": 5,
-        "learning_rate": 0.001,
-        "batch_size": 32,
-        "weight_decay": 0.0,
-    },
-    {
-        "channels": [16, 32],
-        "latent_dim": 16,
-        "kernel_size": 3,
-        "learning_rate": 0.0005,
-        "batch_size": 32,
-        "weight_decay": 0.0001,
     },
 ]
 
@@ -171,7 +94,9 @@ CNN_CONFIGS = [
 # 5. TRAINING CONFIGURATION
 # ============================================================
 
-MAX_EPOCHS = 200
+# Early stopping ended every sweep run by epoch 358; 200 cut
+# training short.
+MAX_EPOCHS = 500
 
 EARLY_STOPPING_PATIENCE = 15
 
