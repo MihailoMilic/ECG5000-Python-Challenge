@@ -164,11 +164,6 @@ def train_model(
     weight_decay,
     n_epochs=None,
 ):
-    # With validation data: early stopping, up to MAX_EPOCHS, and the
-    # weights from the best validation epoch are restored.
-    # Without validation data (final retraining on all normals): train
-    # for exactly n_epochs, the epoch count chosen in cross-validation.
-
     use_early_stopping = val_loader is not None
 
     if not use_early_stopping and n_epochs is None:

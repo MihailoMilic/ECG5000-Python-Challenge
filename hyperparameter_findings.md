@@ -9,7 +9,7 @@ set was not used for any choice described here.
 
 - Sweep code: `hyperparameter_sweeps.py` (`python hyperparameter_sweeps.py latent`,
   `python hyperparameter_sweeps.py architecture`)
-- Results: `results_sweeps/` (`*_summary.csv`, `*_per_seed.csv`, `*_runs.csv`,
+- Results: `results/validation/` (`*_summary.csv`, `*_per_seed.csv`, `*_runs.csv`,
   `latent_sweep.png`, `architecture_sweep.png`)
 
 

@@ -18,6 +18,7 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 
+from config import EXPLORATION_RESULTS_PATH
 from data_loader import load_data
 
 
@@ -25,7 +26,7 @@ from data_loader import load_data
 # 1. CONFIGURATION
 # ============================================================
 
-PLOT_PATH = "plots"
+PLOT_PATH = EXPLORATION_RESULTS_PATH
 
 N_RELEVANT_COMPONENTS = 6
 N_SHOWN_EXAMPLES = 3
