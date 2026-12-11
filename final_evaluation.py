@@ -8,9 +8,8 @@ import pandas as pd
 
 from config import (
     N_RECONSTRUCTIONS,
-    RESULTS_PATH, 
-    THRESHOLD_QUANTILES, 
-    EXPERIMENTS, 
+    TEST_RESULTS_PATH, 
+    PLOTTED_THRESHOLD_QUANTILES,
     SELECTION_METRIC,
 )
 from data_loader import load_data
@@ -121,7 +120,10 @@ def evaluate_all_models(
         trained_models[model_name] = model
         
         
-        if model_name in list(EXPERIMENTS.keys())[1:]:
+        if model_name == "PCA":
+            # Principal components plus the mean of the training beats
+            model_parameters[model_name] = model.components_.size + model.mean_.size
+        else:
             model_parameters[model_name] = count_trainable_parameters(model)
 
         # ----------------------------------------------------
@@ -141,7 +143,8 @@ def evaluate_all_models(
             normal_validation_errors=oof_normal_scores[model_name],
             normal_test_errors=test_scores[y_test == 0],
             abnormal_test_errors=test_scores[y_test == 1],
-            threshold_quantiles=THRESHOLD_QUANTILES,
+            threshold_quantiles=PLOTTED_THRESHOLD_QUANTILES,
+            selected_quantile=best_config["threshold_quantile"],
         )
 
         # ----------------------------------------------------
@@ -219,8 +222,9 @@ def create_comparison_table(final_results):
     comparison_df = pd.DataFrame(rows)
 
     comparison_df.to_csv(
-        f"{RESULTS_PATH}/final_model_comparison.csv",
+        f"{TEST_RESULTS_PATH}/final_model_comparison.csv",
         index=False,
+        float_format="%.4f",
     )
 
     return comparison_df
@@ -248,8 +252,9 @@ def create_per_class_comparison(final_results):
     comparison_df = pd.DataFrame(rows)
 
     comparison_df.to_csv(
-        f"{RESULTS_PATH}/final_per_class_comparison.csv",
+        f"{TEST_RESULTS_PATH}/final_per_class_comparison.csv",
         index=False,
+        float_format="%.4f",
     )
     
     plot_per_class_comparison(comparison_df)

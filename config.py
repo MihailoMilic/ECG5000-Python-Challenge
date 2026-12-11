@@ -15,7 +15,12 @@ SELECTION_METRIC = "f2"
 
 THRESHOLD_QUANTILES = [0.80, 0.85, 0.90, 0.95, 0.99]
 
-RESULTS_PATH = "results_debug"
+# Thresholds drawn in the error distribution plots
+PLOTTED_THRESHOLD_QUANTILES = [0.90, 0.95, 0.99]
+
+TEST_RESULTS_PATH = "results/test"
+VALIDATION_RESULTS_PATH = "results/validation"
+EXPLORATION_RESULTS_PATH = "results/exploration"
 
 N_RECONSTRUCTIONS = 4
 
@@ -25,7 +30,7 @@ N_RECONSTRUCTIONS = 4
 # ============================================================
 #
 # Chosen with hyperparameter_sweeps.py (5-fold CV on the training
-# data only, results in results_sweeps/). Only the threshold
+# data only, results in results/validation/). Only the threshold
 # quantile is still selected by the cross-validation in
 # final_evaluation.py.
 #

@@ -20,7 +20,7 @@ from sklearn.metrics import (
 from config import (
     RANDOM_SEED,
     N_SPLITS,
-    RESULTS_PATH,
+    VALIDATION_RESULTS_PATH,
     SELECTION_METRIC,
     THRESHOLD_QUANTILES,
     EXPERIMENTS,
@@ -405,8 +405,9 @@ def main(data):
         # ----------------------------------------------------
 
         sorted_results.to_csv(
-            f"{RESULTS_PATH}/{model_name.lower()}_cv_results.csv",
+            f"{VALIDATION_RESULTS_PATH}/{model_name.lower()}_cv_results.csv",
             index=False,
+            float_format="%.4f",
         )
 
     return best_configs, all_results, best_oof_normal_scores

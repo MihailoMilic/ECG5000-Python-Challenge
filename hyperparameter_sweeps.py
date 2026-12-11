@@ -364,7 +364,7 @@ def plot_architecture_sweep(summary, path):
             f"{variant}  ({int(parameters):,} params)"
             for variant, parameters in zip(model_summary.index, model_summary["parameters"])
         ]
-        y_positions = np.arange(len(model_summary))[::-1]  # first variant on top
+        y_positions = np.arange(len(model_summary))[::-1]  
 
         for column, (metric, title) in enumerate(panels):
             ax = axes[row, column]
@@ -421,7 +421,7 @@ def parse_arguments():
     parser.add_argument("--models", nargs="+", default=MODEL_NAMES, choices=MODEL_NAMES)
     parser.add_argument("--workers", type=int, default=8,
                         help="number of parallel processes")
-    parser.add_argument("--out", default="results_sweeps")
+    parser.add_argument("--out", default=config.VALIDATION_RESULTS_PATH)
     parser.add_argument("--quick", action="store_true",
                         help="smoke test: 2 folds, 30 epochs, 1 seed, few variants")
     return parser.parse_args()
@@ -445,7 +445,7 @@ if __name__ == "__main__":
     mlp_autoencoder.MAX_EPOCHS = args.max_epochs
 
     output_dir = Path(args.out)
-    output_dir.mkdir(exist_ok=True)
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     SHARED_DATA = load_data()
     torch.set_num_threads(1)
@@ -509,6 +509,7 @@ if __name__ == "__main__":
             all_runs.drop(columns="config").to_csv(
                 output_dir / f"{args.sweep}_sweep_runs.csv",
                 index=False,
+                float_format="%.4f",
             )
 
     # --------------------------------------------------------
@@ -517,8 +518,8 @@ if __name__ == "__main__":
 
     per_seed, summary = summarize(all_runs, variant_column, variant_order)
 
-    per_seed.to_csv(output_dir / f"{args.sweep}_sweep_per_seed.csv", index=False)
-    summary.to_csv(output_dir / f"{args.sweep}_sweep_summary.csv")
+    per_seed.to_csv(output_dir / f"{args.sweep}_sweep_per_seed.csv", index=False, float_format="%.4f")
+    summary.to_csv(output_dir / f"{args.sweep}_sweep_summary.csv", float_format="%.4f")
 
     if args.sweep == "latent":
         plot_latent_sweep(summary, output_dir / "latent_sweep.png")
