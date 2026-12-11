@@ -9,7 +9,7 @@ set was not used for any choice described here.
 
 - Sweep code: `hyperparameter_sweeps.py` (`python hyperparameter_sweeps.py latent`,
   `python hyperparameter_sweeps.py architecture`)
-- Results: `results/validation/` (`*_summary.csv`, `*_per_seed.csv`, `*_runs.csv`,
+- Results: `results/validation/` (`*_summary.csv`, `*_per_seed.csv`,
   `latent_sweep.png`, `architecture_sweep.png`)
 
 
@@ -19,7 +19,7 @@ set was not used for any choice described here.
 |---|---|---|---|---|
 | PCA | 2 components | 0.978 | 0.983 | 420 |
 | MLP autoencoder | hidden [64, 32], latent 16 | 0.980 ± 0.001 | 0.978 | 23,388 |
-| 1D CNN autoencoder | channels [16, 32], kernel 3, latent 8 | 0.979 ± 0.003 | 0.976 | 22,281 |
+| 1D CNN autoencoder | channels [16, 32], kernel 3, latent 8 | 0.979 ± 0.002 | 0.976 | 22,281 |
 
 Shared training settings for both autoencoders: Adam, learning rate 0.001,
 batch size 32, no weight decay, MSE loss, early stopping with patience 15
@@ -52,7 +52,7 @@ PCA is deterministic, so it has no seed spread.
   alarm).
 
 **Seeds.** Each autoencoder configuration was trained with 3 seeds. Changing
-only the seed moves PR-AUC by up to 0.013, which is as large as many of the
+only the seed moves PR-AUC by up to 0.011, which is as large as many of the
 differences between configurations. A single run cannot tell them apart.
 
 **One factor at a time.** First the latent dimension was swept with the rest of
@@ -61,7 +61,7 @@ size. Interactions between the two are therefore not explored (see section 6).
 
 **Selection rule.** Take the highest validation PR-AUC. If several options are
 within noise of the best, take the simplest one. Differences in the top group
-were about 0.002, while PR-AUC varies 0.03-0.04 between folds and up to 0.013
+were about 0.002, while PR-AUC varies 0.03-0.04 between folds and up to 0.011
 between seeds.
 
 
@@ -142,12 +142,12 @@ variants. Kernel 3 is the usual default for 1D convolutions.
 | Latent | PCA PR-AUC | MLP PR-AUC | CNN PR-AUC |
 |---|---|---|---|
 | 1 | 0.942 | – | – |
-| 2 | **0.978** | 0.976 ± 0.009 | 0.965 ± 0.013 |
+| 2 | **0.978** | 0.976 ± 0.009 | 0.962 ± 0.008 |
 | 3 | 0.923 | – | – |
-| 4 | 0.951 | 0.976 ± 0.003 | 0.958 ± 0.006 |
-| 8 | 0.968 | 0.978 ± 0.003 | **0.979 ± 0.003** |
-| 16 | 0.937 | **0.980 ± 0.001** | 0.965 ± 0.012 |
-| 32 | 0.923 | 0.973 ± 0.011 | 0.957 ± 0.005 |
+| 4 | 0.951 | 0.976 ± 0.003 | 0.959 ± 0.007 |
+| 8 | 0.968 | 0.978 ± 0.003 | **0.979 ± 0.002** |
+| 16 | 0.937 | **0.980 ± 0.001** | 0.965 ± 0.011 |
+| 32 | 0.923 | 0.973 ± 0.011 | 0.960 ± 0.001 |
 
 (MLP: hidden [64, 32]; CNN: channels [16, 32], kernel 3. PCA was also run at
 every k from 1 to 16 and at 24; see `latent_sweep_summary.csv`.)
@@ -174,7 +174,7 @@ scores highest and has the smallest seed spread. Latent 8 would be equally
 defensible.
 
 **The CNN has a clear optimum at 8.** At 16 and 32 the CNN reconstructs normal
-beats better (MSE 0.015 and 0.012 against 0.025) but detection drops by 0.014-0.022. It is the clearest example of the reconstruction-versus-detection
+beats better (MSE 0.015 and 0.012 against 0.025) but detection drops by 0.013-0.019. It is the clearest example of the reconstruction-versus-detection
 trade-off.
 
 
@@ -185,11 +185,11 @@ trade-off.
 | Hidden layers | Parameters | PR-AUC | F2 | Normal MSE |
 |---|---|---|---|---|
 | [64] | 20,252 | 0.971 ± 0.004 | 0.973 | 0.018 |
-| [128] | 40,348 | 0.968 ± 0.003 | 0.972 | 0.017 |
+| [128] | 40,348 | 0.969 ± 0.004 | 0.972 | 0.017 |
 | **[64, 32]** | 23,388 | **0.980 ± 0.001** | 0.978 | 0.026 |
-| [128, 64] | 54,812 | 0.978 ± 0.001 | 0.978 | 0.024 |
-| [256, 128] | 142,236 | 0.978 ± 0.000 | 0.978 | 0.024 |
-| [128, 64, 32] | 57,948 | 0.974 ± 0.002 | 0.974 | 0.043 |
+| [128, 64] | 54,812 | 0.977 ± 0.003 | 0.977 | 0.023 |
+| [256, 128] | 142,236 | 0.976 ± 0.001 | 0.977 | 0.024 |
+| [128, 64, 32] | 57,948 | 0.975 ± 0.004 | 0.974 | 0.045 |
 
 - One hidden layer gives the **best reconstruction and the worst detection**:
   the same pattern as in the latent sweep, at the level of depth instead of
@@ -205,17 +205,17 @@ trade-off.
 | Channels, kernel | Parameters | PR-AUC | F2 | Normal MSE |
 |---|---|---|---|---|
 | [16], k = 3 | 19,161 | 0.963 ± 0.003 | 0.971 | 0.028 |
-| **[16, 32], k = 3** | 22,281 | **0.979 ± 0.003** | 0.976 | 0.025 |
-| [32, 64], k = 3 | 50,697 | 0.979 ± 0.002 | 0.976 | 0.024 |
-| [16, 32, 64], k = 3 | 35,209 | 0.979 ± 0.001 | 0.972 | 0.025 |
-| [16, 32], k = 5 | 24,393 | 0.978 ± 0.002 | 0.973 | 0.024 |
-| [16, 32], k = 7 | 26,505 | 0.980 ± 0.000 | 0.976 | 0.025 |
+| **[16, 32], k = 3** | 22,281 | **0.979 ± 0.002** | 0.976 | 0.025 |
+| [32, 64], k = 3 | 50,697 | 0.979 ± 0.002 | 0.977 | 0.024 |
+| [16, 32, 64], k = 3 | 35,209 | 0.979 ± 0.001 | 0.973 | 0.024 |
+| [16, 32], k = 5 | 24,393 | 0.979 ± 0.001 | 0.973 | 0.024 |
+| [16, 32], k = 7 | 26,505 | 0.980 ± 0.002 | 0.976 | 0.024 |
 | [16, 32], k = 9 | 28,617 | 0.980 ± 0.003 | 0.975 | 0.025 |
 
 - A single conv layer is clearly worse. Two or more layers are all equivalent
-  (0.978-0.980).
-- **Kernel size hardly matters** here. Kernel 7 is highest, but only by
-  0.001-0.002, which is well within noise. Any receptive field from 3 to 9
+  (0.979-0.980).
+- **Kernel size hardly matters** here. Kernels 7 and 9 are highest, but only by
+  about 0.001, which is well within noise. Any receptive field from 3 to 9
   samples is enough after two pooling layers.
 - Chosen: **[16, 32], kernel 3**, the simplest option in the top group.
   [16, 32] with kernel 7 is an equally good alternative if a wider receptive
@@ -241,7 +241,7 @@ anomalies better.** Within each family, extra capacity (larger latent, wider or
 deeper layers) either does nothing or makes detection worse.
 
 **Initialization.** For the autoencoders, the seed alone changes PR-AUC by up
-to 0.013 (CNN latent 2 and 16, MLP latent 32). Any reported difference smaller
+to 0.011 (CNN latent 16, MLP latent 32). Any reported difference smaller
 than about 0.01 between configurations should not be treated as real.
 
 

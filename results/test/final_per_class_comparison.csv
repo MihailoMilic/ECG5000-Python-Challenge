@@ -1,4 +1,4 @@
-model,threshold_quantile,config,original_class,samples,detected,missed,mean_anomaly_score,median_anomaly_score,false_positive_rate,recall
+    model,threshold_quantile,config,original_class,samples,detected,missed,mean_anomaly_score,median_anomaly_score,false_positive_rate,recall
 PCA,0.9500,{'n_components': 2},1.0000,2627.0000,93.0000,2534.0000,0.0958,0.0667,0.0354,
 PCA,0.9500,{'n_components': 2},2.0000,1590.0000,1587.0000,3.0000,0.8218,0.7845,,0.9981
 PCA,0.9500,{'n_components': 2},3.0000,86.0000,82.0000,4.0000,0.8744,0.9121,,0.9535
