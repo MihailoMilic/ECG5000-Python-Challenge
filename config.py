@@ -36,7 +36,7 @@ N_RECONSTRUCTIONS = 4
 #
 # Selection rule: highest validation PR-AUC, but if several
 # options are within noise of the best (differences ~0.002, while
-# the std over folds is 0.03-0.04 and over seeds up to 0.013),
+# the std over folds is 0.03-0.04 and over seeds up to 0.011),
 # take the simplest one.
 
 # Latent sweep, k = 1..16, 24, 32: k = 2 has the best validation
@@ -54,10 +54,10 @@ PCA_CONFIGS = [
 # Latent sweep (2-32, hidden [64, 32]): flat, 0.973-0.980 PR-AUC;
 # latent 16 best (0.980) with the smallest seed spread.
 # Architecture sweep at latent 16:
-#   [64] / [128]          0.971 / 0.968  (best reconstruction, worst detection)
+#   [64] / [128]          0.971 / 0.969  (best reconstruction, worst detection)
 #   [64, 32]              0.980          <- chosen, 23k parameters
-#   [128, 64] / [256, 128] 0.978 / 0.978 (2-6x parameters, no gain)
-#   [128, 64, 32]         0.974          (trains worse)
+#   [128, 64] / [256, 128] 0.977 / 0.976 (2-6x parameters, no gain)
+#   [128, 64, 32]         0.975          (trains worse)
 # Learning rate, batch size and weight decay are fixed, not tuned.
 
 MLP_CONFIGS = [
@@ -76,11 +76,11 @@ MLP_CONFIGS = [
 # ============================================================
 #
 # Latent sweep (2-32, channels [16, 32], kernel 3): clear peak at
-# latent 8 (0.979); 16 and 32 drop to 0.957-0.965.
+# latent 8 (0.979); 16 and 32 drop to 0.960-0.965.
 # Architecture sweep at latent 8:
 #   channels [16]                     0.963  (too shallow)
 #   [16, 32] / [32, 64] / [16, 32, 64] 0.979 / 0.979 / 0.979
-#   kernel 3 / 5 / 7 / 9 ([16, 32])    0.979 / 0.978 / 0.980 / 0.980
+#   kernel 3 / 5 / 7 / 9 ([16, 32])    0.979 / 0.979 / 0.980 / 0.980
 # Chosen: [16, 32], kernel 3, the simplest in the top group.
 
 CNN_CONFIGS = [
