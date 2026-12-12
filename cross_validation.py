@@ -220,9 +220,7 @@ def run_cross_validation(
             oof_normal_scores[val_idx] = normal_val_scores
 
             for quantile in THRESHOLD_QUANTILES:
-
                 threshold = np.quantile(normal_val_scores, quantile)
-
                 y_pred = (anomaly_scores > threshold).astype(int)
 
                 metrics = calculate_metrics(
@@ -256,7 +254,6 @@ def run_cross_validation(
         # ----------------------------------------------------
 
         for quantile in THRESHOLD_QUANTILES:
-
             quantile_results = [
                 fold for fold in fold_results
                 if fold["threshold_quantile"] == quantile
@@ -265,12 +262,9 @@ def run_cross_validation(
             mean_metrics = {}
 
             for metric in quantile_results[0]:
-
                 if metric == "threshold_quantile":
                     continue
-
                 values = [fold[metric] for fold in quantile_results]
-
                 mean_metrics[metric] = np.nanmean(values)
                 mean_metrics[f"{metric}_std"] = np.nanstd(values)
 
