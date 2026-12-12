@@ -1,77 +1,120 @@
 # ECG5000 Anomaly Detection
 
-## Project Overview
+Detecting abnormal heartbeats in the ECG5000 dataset with three
+reconstruction-based models:
 
-This project focuses on detecting abnormal heartbeats in the ECG5000 dataset using 3 different reconstruction-based approaches: **PCA reconstruction**, **MLP Autoencoder**, and **1D Convolutional Autoencoder**.
+- **PCA reconstruction**
+- **MLP autoencoder**
+- **1D convolutional (CNN) autoencoder**
 
-The goal is to compare these models and identify the best-performing configurations through cross-validation, followed by a final evaluation on an independent test set.
+Every model is trained on normal heartbeats only. A heartbeat is flagged as
+abnormal when its reconstruction error (mean squared error) is above a
+threshold. Hyperparameters and the threshold are chosen by cross-validation
+on the training set. The models are then compared once on the independent
+test set.
 
-The project is organized into separate modules to keep data preparation, model training, hyperparameter selection, and final evaluation independent and easy to manage.
+**Main result:** all three models reach a test F2 of about 0.98. PCA with
+2 components does as well as the neural networks with far fewer parameters,
+so it is the simplest adequate model. See `results/test/final_model_comparison.csv`.
 
-## Project Structure
+## Data
 
-### `config.py`
-Contains the project's constants and the different hyperparameter configurations for each model.
+The `ECG5000/` folder contains the UCR ECG5000 dataset:
 
-### `load_data.py`
-The main function handles data loading, preprocessing, and splitting. Calling this makes it easy to access the relevant parts of the dataset, without duplicating loading and preparation code.
+| Split | Beats | Normal (class 1) | Abnormal (classes 2–5) |
+|-------|------:|-----------------:|-----------------------:|
+| Train |   500 |              292 |                    208 |
+| Test  |  4500 |             2627 |                   1873 |
 
-### `explore_dataset.ipynb`
-A Jupiter notebook containing the initial exploratory analysis of the data.
+Each beat has 140 time steps. Only the `.txt` files are used. The `.arff`
+and `.ts` files are other formats of the same data.
 
-### `cross_validation.py`
-Responsible for hyperparameter and threshold selection for each model.
+## Installation
 
-- Performs stratified K-fold cross-validation.
-- Calls the corresponding model-specific functions to train and validate each hyperparameter configuration on every fold.
-- Evaluates each configuration using multiple anomaly detection thresholds.
-- Compares the results across folds to identify the best hyperparameters and threshold for each model.
-- Accounts for the difference in class proportion between the validation folds and the testing data by using sample weights when calculating validation metrics.
+Tested with Python 3.14.
 
-Each model-specific cross-validation function call returns its best configuration, including both the selected hyperparameters and threshold.
-
-### `final_evaluation.py`
-The main entry point of the project. Running this file executes the complete pipeline.
-
-1. Loads and prepares the data using function from `load_data.py`.
-2. Passes the relevant data to function from `cross_validation.py`, which runs cross-validation for each model and retrieves its best configuration.
-4. Retrains each model using its selected hyperparameters on all available normal training observations.
-5. Evaluates the trained models on the independent test set.
-6. Examines also the results across the 5 original classes (1 normal and 4 abnormal).
-
-Model selection and threshold tuning are completed before the final test evaluation. 
-
-#### Model-specific files: `pca.py`, `mlp.py`, `cnn.py`
-For each model, their respective file contains an implementation of the respective reconstruction-based anomaly detection, including model initialization, training, and prediction. Receives the selected hyperparameters from calling. The same main function is called both for training and predicting, with a `predict_only` parameter controlling this question.
-
-### `plots.py`
-Contains all plotting functions called in the pipeline.
-
-### `pca_reconstruction.py`
-An additional PCA reconstruction analysis and visualization script. Includes explained variance plot and scree plot to help choose sensible set of numbers of components used in reconstruction. Generated plots are saved as PNG files in a dedicated folder instead of displaying them directly on screen.
-
-## Results
-
-The `results/` folder contains detailed model comparison summaries in CSV format.
-
-These files provide a structured overview of all experiments and their evaluation results, making it easier to compare the different models and configurations. In general, all 3 approaches follow the same general evaluation pipeline, allowing for a consistent comparison of their anomaly detection performance.
-
-## How to Run
 ```bash
 pip install -r requirements.txt
 ```
-To see the findings of the initial exploratory analysis of the data, run all cells of `explore_dataset.ipynb`.
 
-To execute the complete pipeline, run:
+## How to run
 
-```bash
-python final_evaluation.py
-```
+Run everything from the repository root.
 
-This will automatically load the data, perform cross-validation and model selection, retrain the models using the selected configurations, and evaluate their performance on the test set.
+| Command | What it does | Output |
+|---------|--------------|--------|
+| `python final_evaluation.py` | Full pipeline: cross-validation, final retraining, test evaluation, plots | `results/validation/`, `results/test/` |
+| `python hyperparameter_sweeps.py latent` | Latent-size sweep (PCA, MLP, CNN; 3 seeds) | `results/validation/latent_sweep*` |
+| `python hyperparameter_sweeps.py architecture` | Architecture sweep at the chosen latent sizes | `results/validation/architecture_sweep*` |
+| `python pca_visualization.py` | PCA exploration plots | `results/exploration/` |
+| `explore_dataset.ipynb` | Initial exploratory data analysis | inline |
 
-For the additional PCA reconstruction visualizations, run:
+On a laptop CPU, `final_evaluation.py` takes from several minutes up to about
+an hour. The two sweeps run 8 jobs in parallel and take about 4 and 9 minutes.
+The sweeps only produced the evidence for the settings in `config.py`.
+You do not need to run them to reproduce the final results.
 
-```bash
-python pca_reconstruction_trial.py
-```
+## Pipeline
+
+1. **Load data** (`data_loader.py`): read the train and test files, then
+   split the training beats into normal and abnormal.
+2. **Cross-validation** (`cross_validation.py`):
+   - Stratified 5-fold CV over the normal training beats.
+   - Each validation fold holds the held-out normal beats plus all
+     abnormal training beats. Sample weights correct the class proportions
+     so that they match the test set.
+   - Thresholds are tried at the 80th–99th percentiles of the normal
+     reconstruction errors.
+   - Configurations are compared by PR-AUC. The threshold is chosen by F2,
+     because missing an abnormal beat costs more than a false alarm.
+3. **Final retraining** (`final_evaluation.py`): retrain each model on all
+   normal training beats. The neural networks train for the mean best epoch
+   from CV. The threshold comes from the out-of-fold CV errors on normal beats.
+4. **Test evaluation**: overall metrics (F2, F1, balanced accuracy, precision,
+   recall, ROC-AUC, PR-AUC) and detection rates per abnormal class.
+
+## Project structure
+
+| File | Purpose |
+|------|---------|
+| `config.py` | Constants, chosen hyperparameters and training settings |
+| `data_loader.py` | Loading and splitting the data |
+| `pca.py` | PCA reconstruction model |
+| `mlp_autoencoder.py` | MLP autoencoder and the shared training loop (early stopping) |
+| `cnn_autoencoder.py` | 1D CNN autoencoder |
+| `cross_validation.py` | CV, threshold search, metrics |
+| `final_evaluation.py` | Main entry point: runs the whole pipeline |
+| `plots.py` | All figures produced by the pipeline |
+| `hyperparameter_sweeps.py` | Latent-size and architecture sweeps |
+| `hyperparameter_findings.md` | Sweep results and the reasoning behind every chosen setting |
+| `pca_visualization.py` | PCA exploration: explained variance, null scree test, loadings, reconstructions |
+| `ecg_pca_null_scree.py` | Standalone permutation null test for the number of PCA components (shows plots, saves nothing) |
+| `explore_dataset.ipynb` | Exploratory data analysis |
+
+## Results
+
+Figures are numbered in the order they appear in the report.
+
+- `results/exploration/`: PCA analysis (figures 01–06)
+- `results/validation/`: CV results per model, learning curves (09) and
+  the hyperparameter sweeps
+- `results/test/`: final model comparison, per-class comparison and test
+  figures (07, 08, 10, 11)
+
+## Reproducibility
+
+All randomness is seeded (`RANDOM_SEED = 42` in `config.py`).
+
+- **Sweeps:** fully reproducible. Each job runs on one CPU thread with its
+  own seed.
+- **`final_evaluation.py`:** trains with PyTorch's default multi-threading.
+  Threads can add floating-point numbers in a different order from run to
+  run, which can shift where early stopping ends.
+
+The MLP and CNN test scores can therefore differ slightly between runs (in
+our runs by at most 0.004 F2 and 0.011 PR-AUC). The chosen configurations,
+the threshold and the conclusions stay the same. PCA is deterministic.
+
+## Authors
+
+Robert Jano, Mihailo Milic, Björn Jóhannesson
