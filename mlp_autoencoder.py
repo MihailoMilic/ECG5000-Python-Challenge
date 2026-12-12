@@ -35,14 +35,12 @@ DEVICE = torch.device(
 # ============================================================
 
 class MLPAutoencoder(nn.Module):
-
     def __init__(
         self,
         input_dim,
         hidden_layers,
         latent_dim,
     ):
-
         super().__init__()
 
         # ----------------------------------------------------
@@ -50,16 +48,13 @@ class MLPAutoencoder(nn.Module):
         # ----------------------------------------------------
 
         encoder_layers = []
-
         previous_dim = input_dim
 
         for hidden_dim in hidden_layers:
-
             encoder_layers.extend([
                 nn.Linear(previous_dim, hidden_dim),
                 nn.ReLU(),
             ])
-
             previous_dim = hidden_dim
 
         encoder_layers.append(
@@ -73,16 +68,13 @@ class MLPAutoencoder(nn.Module):
         # ----------------------------------------------------
 
         decoder_layers = []
-
         previous_dim = latent_dim
 
         for hidden_dim in reversed(hidden_layers):
-
             decoder_layers.extend([
                 nn.Linear(previous_dim, hidden_dim),
                 nn.ReLU(),
             ])
-
             previous_dim = hidden_dim
 
         decoder_layers.append(
@@ -92,11 +84,8 @@ class MLPAutoencoder(nn.Module):
         self.decoder = nn.Sequential(*decoder_layers)
 
     def forward(self, x):
-
         encoded = self.encoder(x)
-
         reconstructed = self.decoder(encoded)
-
         return reconstructed
 
 
@@ -109,12 +98,7 @@ def prepare_dataloader(
     batch_size,
     shuffle,
 ):
-
-    X_tensor = torch.tensor(
-        X,
-        dtype=torch.float32,
-    )
-
+    X_tensor = torch.tensor(X, dtype=torch.float32)
     dataset = TensorDataset(X_tensor)
 
     return DataLoader(
@@ -128,11 +112,7 @@ def prepare_dataloader(
 # 4. ANOMALY SCORE CALCULATION
 # ============================================================
 
-def calculate_anomaly_scores(
-    model,
-    X,
-):
-
+def calculate_anomaly_scores(model, X):
     model.eval()
 
     X_tensor = torch.tensor(
@@ -141,9 +121,9 @@ def calculate_anomaly_scores(
     ).to(DEVICE)
 
     with torch.no_grad():
-
         reconstructed = model(X_tensor)
 
+        # Calculate MSE
         reconstruction_errors = torch.mean(
             (X_tensor - reconstructed) ** 2,
             dim=1,
@@ -183,11 +163,8 @@ def train_model(
     )
 
     best_val_loss = float("inf")
-
     best_model_state = None
-
     best_epoch = max_epochs
-
     patience_counter = 0
 
     training_history = {
@@ -200,32 +177,19 @@ def train_model(
     # --------------------------------------------------------
 
     for epoch in range(max_epochs):
-
         model.train()
-
         train_losses = []
 
         for (X_batch,) in train_loader:
-
             X_batch = X_batch.to(DEVICE)
-
             optimizer.zero_grad()
-
             reconstructed = model(X_batch)
-
-            loss = criterion(
-                reconstructed,
-                X_batch,
-            )
-
+            loss = criterion(reconstructed, X_batch)
             loss.backward()
-
             optimizer.step()
-
             train_losses.append(loss.item())
 
         mean_train_loss = np.mean(train_losses)
-
         training_history["train_loss"].append(
             mean_train_loss
         )
@@ -234,25 +198,18 @@ def train_model(
         # 5.2 Validation loop
         # ----------------------------------------------------
 
-        model.eval()
-
+        model.eval() # turn on evaluation mode
         val_losses = []
 
         with torch.no_grad():
-
             if val_loader is not None:
-                
                 for (X_batch,) in val_loader:
-
                     X_batch = X_batch.to(DEVICE)
-
                     reconstructed = model(X_batch)
-
                     loss = criterion(
                         reconstructed,
                         X_batch,
                     )
-
                     val_losses.append(loss.item())
 
         if len(val_losses) > 0:
@@ -267,7 +224,6 @@ def train_model(
         )
 
         if (epoch + 1) % 20 == 0:
-
             print(
                 f"Epoch {epoch + 1}/{max_epochs} | "
                 f"Train Loss: {mean_train_loss:.6f} | "
@@ -282,29 +238,20 @@ def train_model(
             continue
 
         if mean_val_loss < best_val_loss - MIN_DELTA:
-
             best_val_loss = mean_val_loss
-
             best_model_state = copy.deepcopy(
                 model.state_dict()
             )
-
             best_epoch = epoch + 1
-
             patience_counter = 0
-
         else:
-
             patience_counter += 1
 
         if patience_counter >= EARLY_STOPPING_PATIENCE:
-
             print(f"Early stopping at epoch {epoch + 1}")
-
             break
 
     if best_model_state is not None:
-
         model.load_state_dict(best_model_state)
 
     # Epoch whose weights are returned: the best validation epoch,
@@ -333,7 +280,6 @@ def train_and_evaluate_mlp(
     # --------------------------------------------------------
 
     if predict_only:
-
         anomaly_scores, reconstructed = calculate_anomaly_scores(
             model=model,
             X=X_test,
@@ -393,19 +339,15 @@ def train_and_evaluate_mlp(
     # --------------------------------------------------------
 
     if X_val is not None:
-
         anomaly_scores = calculate_anomaly_scores(
             model=model,
             X=X_val,
         )
-
         normal_val_scores = calculate_anomaly_scores(
             model=model,
             X=X_val_normal,
         )
-
     else:
-
         anomaly_scores = None
         normal_val_scores = None
         

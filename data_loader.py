@@ -27,7 +27,6 @@ NORMAL_CLASS = 1
 # ============================================================
 
 def load_ecg_file(file_path):
-
     data = np.loadtxt(file_path)
 
     column_names = (
@@ -36,9 +35,7 @@ def load_ecg_file(file_path):
     )
 
     df = pd.DataFrame(data, columns=column_names)
-
     df["class"] = df["class"].astype(int)
-
     df["binary_label"] = (
         df["class"] != NORMAL_CLASS
     ).astype(int)
@@ -51,7 +48,6 @@ def load_ecg_file(file_path):
 # ============================================================
 
 def prepare_data(df):
-
     X = df.drop(
         columns=["class", "binary_label"]
     ).to_numpy(dtype=np.float32)
@@ -68,7 +64,6 @@ def prepare_data(df):
 # ============================================================
 
 def load_data():
-
     train_df = load_ecg_file(TRAIN_FILE)
     test_df = load_ecg_file(TEST_FILE)
 
