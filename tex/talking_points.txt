@@ -1,0 +1,13 @@
+
+
+
+
+- choice of beta value in the F-score
+
+MLP Autoencoder:
+
+
+CNN Autoencoder:
+
+- choice of latent dim
+- 

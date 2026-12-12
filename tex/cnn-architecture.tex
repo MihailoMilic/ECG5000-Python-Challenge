@@ -1,0 +1,71 @@
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{positioning,decorations.pathreplacing,arrows.meta}
+
+\begin{document}
+\begin{tikzpicture}[
+    font=\small,
+    % feature map: width ~ channels, height ~ sequence length (140 -> 4cm)
+    fm/.style={draw, thick, rounded corners=1pt, inner sep=0pt},
+    io/.style={fm, fill=gray!25},
+    enc/.style={fm, fill=blue!20},
+    lat/.style={fm, fill=orange!45},
+    dec/.style={fm, fill=green!25},
+    op/.style={-{Stealth[length=5pt]}, thick},
+    oplbl/.style={above=2pt, font=\scriptsize, align=center},
+    shp/.style={font=\footnotesize},
+    gap/.style={right=1.7cm of #1},
+]
+  % ---------------- tensors (centred on y = 0) ----------------
+  \node[io,  minimum width=0.15cm, minimum height=4cm] (x)  {};
+  \node[enc, minimum width=0.40cm, minimum height=4cm, gap=x]  (h1) {};
+  \node[enc, minimum width=0.60cm, minimum height=2cm, gap=h1] (h2) {};
+  \node[enc, minimum width=0.90cm, minimum height=1cm, gap=h2] (h3) {};
+  \node[lat, minimum width=0.25cm, minimum height=0.6cm, gap=h3] (z) {};
+  \node[dec, minimum width=0.90cm, minimum height=1cm, gap=z]  (d0) {};
+  \node[dec, minimum width=0.60cm, minimum height=2cm, gap=d0] (d1) {};
+  \node[dec, minimum width=0.40cm, minimum height=4cm, gap=d1] (d2) {};
+  \node[io,  minimum width=0.15cm, minimum height=4cm, gap=d2] (xh) {};
+
+  % ---------------- operations ----------------
+  \draw[op] (x)  -- node[oplbl] {Conv1d\\$k{=}7,\ s{=}1$} (h1);
+  \draw[op] (h1) -- node[oplbl] {Conv1d\\$k{=}5,\ s{=}2$} (h2);
+  \draw[op] (h2) -- node[oplbl] {Conv1d\\$k{=}5,\ s{=}2$} (h3);
+  \draw[op] (h3) -- node[oplbl] {Flatten\\+ Linear} (z);
+  \draw[op] (z)  -- node[oplbl] {Linear\\+ reshape} (d0);
+  \draw[op] (d0) -- node[oplbl] {ConvT1d\\$k{=}4,\ s{=}2$} (d1);
+  \draw[op] (d1) -- node[oplbl] {ConvT1d\\$k{=}4,\ s{=}2$} (d2);
+  \draw[op] (d2) -- node[oplbl] {Conv1d\\$k{=}7$} (xh);
+
+  % ---------------- shapes (channels x length) ----------------
+  \foreach \n/\s in {x/{1\times140}, h1/{16\times140}, h2/{32\times70},
+                     h3/{64\times35}, z/{16}, d0/{64\times35},
+                     d1/{32\times70}, d2/{16\times140}, xh/{1\times140}}
+    \node[shp] at (\n.center |- 0,-2.4) {$\s$};
+
+  % ---------------- names ----------------
+  \node[above=3pt of x]  {$x$};
+  \node[above=3pt of xh] {$\hat{x}$};
+  \node[below=4pt of z, align=center, font=\footnotesize] {bottleneck\\$z\in\mathbb{R}^{16}$};
+
+  % ---------------- encoder / decoder braces ----------------
+  \draw[decorate, decoration={brace, amplitude=7pt}, thick]
+    (x.west |- 0,2.9) -- (h3.east |- 0,2.9)
+    node[midway, above=8pt] {\textbf{Encoder}};
+  \draw[decorate, decoration={brace, amplitude=7pt}, thick]
+    (d0.west |- 0,2.9) -- (xh.east |- 0,2.9)
+    node[midway, above=8pt] {\textbf{Decoder}};
+
+  % ---------------- loss ----------------
+  \draw[{Stealth[length=5pt]}-{Stealth[length=5pt]}, dashed, gray!70!black]
+    (x.center |- 0,-2.8) -- ++(0,-0.6) -| (xh.center |- 0,-2.8)
+    node[pos=0.25, below=2pt, black]
+      {loss $=\frac{1}{140}\lVert x-\hat{x}\rVert^2$ (MSE)};
+
+  % ---------------- legend ----------------
+  \node[font=\scriptsize, gray!40!black, anchor=north, align=center]
+    at (z.center |- 0,-4.3)
+    {block height $\propto$ sequence length,\ width $\propto$ channels\\
+     all conv layers except the last: BatchNorm + ReLU};
+\end{tikzpicture}
+\end{document}
