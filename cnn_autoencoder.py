@@ -58,7 +58,7 @@ class CNNAutoencoder(nn.Module):
         encoder_layers = []
         previous_channels = 1
 
-        for channel in channels:
+        for channel in channels:    # Example: [16, 32, 64]
             encoder_layers.extend([
                 nn.Conv1d(
                     in_channels=previous_channels,
@@ -72,7 +72,6 @@ class CNNAutoencoder(nn.Module):
                     ceil_mode=True,
                 ),
             ])
-
             previous_channels = channel
 
         self.encoder_conv = nn.Sequential(
@@ -81,9 +80,7 @@ class CNNAutoencoder(nn.Module):
 
         # Calculate encoded feature dimensions
         with torch.no_grad():
-            dummy_input = torch.zeros(
-                1, 1, input_dim
-            )
+            dummy_input = torch.zeros(1, 1, input_dim)
             encoded = self.encoder_conv(dummy_input)
             self.encoded_shape = encoded.shape[1:]
             flattened_dim = encoded.numel()
@@ -98,6 +95,7 @@ class CNNAutoencoder(nn.Module):
         # 2.2 Decoder
         # ----------------------------------------------------
 
+        # Fully connected layer
         self.decoder_fc = nn.Linear(
             latent_dim,
             flattened_dim,
@@ -131,6 +129,7 @@ class CNNAutoencoder(nn.Module):
 
     def forward(self, x):
         # Input shape: (batch_size, sequence_length)
+        # Conv1d expects input shape (batch, channels, length)
         x = x.unsqueeze(1)
 
         # Encoder
@@ -250,7 +249,6 @@ def train_and_evaluate_cnn(
             model=model,
             X=X_val,
         )
-
         normal_val_scores = calculate_anomaly_scores(
             model=model,
             X=X_val_normal,
