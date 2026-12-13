@@ -47,11 +47,8 @@ class CNNAutoencoder(nn.Module):
         latent_dim,
         kernel_size,
     ):
-
         super().__init__()
-
         self.input_dim = input_dim
-
         padding = kernel_size // 2
 
         # ----------------------------------------------------
@@ -59,11 +56,9 @@ class CNNAutoencoder(nn.Module):
         # ----------------------------------------------------
 
         encoder_layers = []
-
         previous_channels = 1
 
-        for channel in channels:
-
+        for channel in channels:    # Example: [16, 32, 64]
             encoder_layers.extend([
                 nn.Conv1d(
                     in_channels=previous_channels,
@@ -77,7 +72,6 @@ class CNNAutoencoder(nn.Module):
                     ceil_mode=True,
                 ),
             ])
-
             previous_channels = channel
 
         self.encoder_conv = nn.Sequential(
@@ -86,17 +80,12 @@ class CNNAutoencoder(nn.Module):
 
         # Calculate encoded feature dimensions
         with torch.no_grad():
-
-            dummy_input = torch.zeros(
-                1, 1, input_dim
-            )
-
+            dummy_input = torch.zeros(1, 1, input_dim)
             encoded = self.encoder_conv(dummy_input)
-
             self.encoded_shape = encoded.shape[1:]
-
             flattened_dim = encoded.numel()
 
+        # Fully connected layer
         self.encoder_fc = nn.Linear(
             flattened_dim,
             latent_dim,
@@ -106,17 +95,15 @@ class CNNAutoencoder(nn.Module):
         # 2.2 Decoder
         # ----------------------------------------------------
 
+        # Fully connected layer
         self.decoder_fc = nn.Linear(
             latent_dim,
             flattened_dim,
         )
-
         decoder_layers = []
-
         reversed_channels = list(reversed(channels))
 
         for i in range(len(reversed_channels)):
-
             in_channels = reversed_channels[i]
 
             if i < len(reversed_channels) - 1:
@@ -141,20 +128,17 @@ class CNNAutoencoder(nn.Module):
         )
 
     def forward(self, x):
-
         # Input shape: (batch_size, sequence_length)
+        # Conv1d expects input shape (batch, channels, length)
         x = x.unsqueeze(1)
 
         # Encoder
         encoded = self.encoder_conv(x)
-
         encoded = encoded.flatten(start_dim=1)
-
         latent = self.encoder_fc(encoded)
 
         # Decoder
         decoded = self.decoder_fc(latent)
-
         decoded = decoded.view(
             -1,
             *self.encoded_shape,
@@ -201,7 +185,6 @@ def train_and_evaluate_cnn(
     # --------------------------------------------------------
 
     if predict_only:
-
         anomaly_scores, reconstructed = calculate_anomaly_scores(
             model=model,
             X=X_test,
@@ -262,19 +245,15 @@ def train_and_evaluate_cnn(
     # --------------------------------------------------------
 
     if X_val is not None:
-
         anomaly_scores = calculate_anomaly_scores(
             model=model,
             X=X_val,
         )
-
         normal_val_scores = calculate_anomaly_scores(
             model=model,
             X=X_val_normal,
         )
-
     else:
-
         anomaly_scores = None
         normal_val_scores = None
 
