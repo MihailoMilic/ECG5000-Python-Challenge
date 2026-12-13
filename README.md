@@ -86,8 +86,7 @@ You do not need to run them to reproduce the final results.
 | `final_evaluation.py` | Main entry point: runs the whole pipeline |
 | `plots.py` | All figures produced by the pipeline |
 | `hyperparameter_sweeps.py` | Latent-size and architecture sweeps |
-| `pca_visualization.py` | PCA exploration: explained variance, null scree test, loadings, reconstructions |
-| `ecg_pca_null_scree.py` | Standalone permutation null test for the number of PCA components (shows plots, saves nothing) |
+| `pca_visualization.py` | PCA exploration: explained variance, loadings, reconstructions |
 | `explore_dataset.ipynb` | Exploratory data analysis |
 
 ## Results
