@@ -36,13 +36,10 @@ def calculate_per_class_metrics(
     y_pred,
     anomaly_scores,
 ):
-
     results = []
 
     for class_label in np.unique(original_class_test):
-
         mask = original_class_test == class_label
-
         n_samples = mask.sum()
         n_detected = y_pred[mask].sum()
         n_missed = n_samples - n_detected
@@ -59,7 +56,6 @@ def calculate_per_class_metrics(
         if class_label == 1:
             row["false_positive_rate"] = n_detected / n_samples
             row["recall"] = np.nan
-
         else:
             row["recall"] = n_detected / n_samples
             row["false_positive_rate"] = np.nan
@@ -73,7 +69,6 @@ def calculate_per_class_metrics(
 # ============================================================
 
 def count_trainable_parameters(model):
-
     return sum(
         parameter.numel()
         for parameter in model.parameters()
@@ -93,13 +88,11 @@ def evaluate_all_models(
     best_configs,
     oof_normal_scores,
 ):
-
     final_results = {}
     model_parameters = {}
     trained_models = {}
 
     for model_name, best_config in best_configs.items():
-
         print("\n" + "=" * 65)
         print(f"FINAL EVALUATION: {model_name}")
         print("=" * 65)
@@ -110,7 +103,6 @@ def evaluate_all_models(
         # 3.1 Train on all normal training observations
         # ----------------------------------------------------
 
-                
         output = model_function(
             X_train=X_train_normal,
             config=best_config,
@@ -118,7 +110,6 @@ def evaluate_all_models(
 
         model = output["model"]
         trained_models[model_name] = model
-        
         
         if model_name == "PCA":
             # Principal components plus the mean of the training beats
@@ -155,9 +146,7 @@ def evaluate_all_models(
         # normal errors), not recomputed on the final model's own
         # training errors.
         quantile = best_config["threshold_quantile"]
-
         threshold = best_config["threshold"]
-
         y_pred = (test_scores > threshold).astype(int)
 
         metrics = calculate_metrics(
@@ -186,7 +175,6 @@ def evaluate_all_models(
         }
 
         print(f"\nSelected threshold quantile: {quantile}")
-
         for metric, value in metrics.items():
             print(f"{metric}: {value:.4f}")
 
@@ -198,13 +186,10 @@ def evaluate_all_models(
 # ============================================================
 
 def create_comparison_table(final_results):
-
     rows = []
 
     for model_name, thresholds in final_results.items():
-
         for quantile, results in thresholds.items():
-
             rows.append({
                 "model": model_name,
                 "config": results["config"],
@@ -220,7 +205,6 @@ def create_comparison_table(final_results):
             })
 
     comparison_df = pd.DataFrame(rows)
-
     comparison_df.to_csv(
         f"{TEST_RESULTS_PATH}/final_model_comparison.csv",
         index=False,
@@ -231,17 +215,13 @@ def create_comparison_table(final_results):
 
 
 def create_per_class_comparison(final_results):
-
     rows = []
 
     for model_name, thresholds in final_results.items():
-
         for quantile, results in thresholds.items():
-
             class_metrics = results["class_metrics"]
 
             for _, row in class_metrics.iterrows():
-
                 rows.append({
                     "model": model_name,
                     "threshold_quantile": quantile,
@@ -250,7 +230,6 @@ def create_per_class_comparison(final_results):
                 })
 
     comparison_df = pd.DataFrame(rows)
-
     comparison_df.to_csv(
         f"{TEST_RESULTS_PATH}/final_per_class_comparison.csv",
         index=False,
