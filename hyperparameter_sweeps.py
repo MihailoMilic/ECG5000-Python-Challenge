@@ -1,8 +1,8 @@
 """Hyperparameter sweeps for PCA, the MLP autoencoder and the CNN autoencoder.
 
 Every configuration is cross-validated with run_cross_validation from
-cross_validation.py, once per seed. The results are discussed in
-hyperparameter_findings.md.
+cross_validation.py, once per seed. The results are saved in
+results/validation/ and summarised in the comments of config.py.
 
     python hyperparameter_sweeps.py latent
     python hyperparameter_sweeps.py architecture

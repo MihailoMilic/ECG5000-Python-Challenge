@@ -51,13 +51,13 @@ PCA_CONFIGS = [
 # 3. MLP AUTOENCODER HYPERPARAMETERS
 # ============================================================
 #
-# Latent sweep (2-32, hidden [64, 32]): flat, 0.973-0.980 PR-AUC;
-# latent 16 best (0.980) with the smallest seed spread.
+# Latent sweep (2-32, hidden [64, 32]): flat, 0.975-0.982 PR-AUC,
+# all within noise; latent 16 (0.978) has the smallest seed spread.
 # Architecture sweep at latent 16:
-#   [64] / [128]          0.971 / 0.969  (best reconstruction, worst detection)
-#   [64, 32]              0.980          <- chosen, 23k parameters
-#   [128, 64] / [256, 128] 0.977 / 0.976 (2-6x parameters, no gain)
-#   [128, 64, 32]         0.975          (trains worse)
+#   [64] / [128]          0.972 / 0.962  (best reconstruction, worst detection)
+#   [64, 32]              0.978          <- chosen, 23k parameters
+#   [128, 64] / [256, 128] 0.976 / 0.977 (2-6x parameters, no gain)
+#   [128, 64, 32]         0.976          (reconstructs worse)
 # Learning rate, batch size and weight decay are fixed, not tuned.
 
 MLP_CONFIGS = [
@@ -76,12 +76,13 @@ MLP_CONFIGS = [
 # ============================================================
 #
 # Latent sweep (2-32, channels [16, 32], kernel 3): clear peak at
-# latent 8 (0.979); 16 and 32 drop to 0.960-0.965.
+# latent 8 (0.975); 16 and 32 drop to 0.963-0.964.
 # Architecture sweep at latent 8:
-#   channels [16]                     0.963  (too shallow)
-#   [16, 32] / [32, 64] / [16, 32, 64] 0.979 / 0.979 / 0.979
-#   kernel 3 / 5 / 7 / 9 ([16, 32])    0.979 / 0.979 / 0.980 / 0.980
-# Chosen: [16, 32], kernel 3, the simplest in the top group.
+#   channels [16]                     0.962  (too shallow)
+#   [16, 32] / [32, 64] / [16, 32, 64] 0.975 / 0.979 / 0.979
+#   kernel 3 / 5 / 7 / 9 ([16, 32])    0.975 / 0.979 / 0.981 / 0.979
+# Chosen: [16, 32], kernel 3, the simplest. It is 0.004-0.006 below
+# the others, well inside the std over folds (0.04).
 
 CNN_CONFIGS = [
     {
@@ -99,7 +100,7 @@ CNN_CONFIGS = [
 # 5. TRAINING CONFIGURATION
 # ============================================================
 
-# Early stopping ended every sweep run by epoch 358; 200 cut
+# The latest best epoch in any sweep run was 381; 200 cut
 # training short.
 MAX_EPOCHS = 500
 

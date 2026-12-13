@@ -86,7 +86,6 @@ You do not need to run them to reproduce the final results.
 | `final_evaluation.py` | Main entry point: runs the whole pipeline |
 | `plots.py` | All figures produced by the pipeline |
 | `hyperparameter_sweeps.py` | Latent-size and architecture sweeps |
-| `hyperparameter_findings.md` | Sweep results and the reasoning behind every chosen setting |
 | `pca_visualization.py` | PCA exploration: explained variance, null scree test, loadings, reconstructions |
 | `ecg_pca_null_scree.py` | Standalone permutation null test for the number of PCA components (shows plots, saves nothing) |
 | `explore_dataset.ipynb` | Exploratory data analysis |
@@ -105,15 +104,17 @@ Figures are numbered in the order they appear in the report.
 
 All randomness is seeded (`RANDOM_SEED = 42` in `config.py`).
 
-- **Sweeps:** fully reproducible. Each job runs on one CPU thread with its
-  own seed.
-- **`final_evaluation.py`:** trains with PyTorch's default multi-threading.
-  Threads can add floating-point numbers in a different order from run to
-  run, which can shift where early stopping ends.
+The PyTorch seed is set immediately before each network is built, so a
+model's initial weights do not depend on which models were trained before it.
 
-The MLP and CNN test scores can therefore differ slightly between runs (in
-our runs by at most 0.004 F2 and 0.011 PR-AUC). The chosen configurations,
-the threshold and the conclusions stay the same. PCA is deterministic.
+- **Sweeps:** each job runs on one CPU thread with its own seed.
+- **`final_evaluation.py`:** trains with PyTorch's default multi-threading.
+  Two consecutive runs on the same machine gave identical result files.
+  On another machine, thread count or library version, floating-point
+  rounding can differ slightly and shift where early stopping ends, so
+  small differences in the MLP and CNN scores are possible.
+
+PCA is deterministic.
 
 ## Authors
 
