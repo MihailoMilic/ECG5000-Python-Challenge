@@ -149,7 +149,7 @@ def run_job(train_data, model_name, variant, model_config, seed):
             X_train_abnormal=train_data["X_train_abnormal"],
             y_train=train_data["y_train"],
             model_name=model_name,
-            model_configs=[model_config],
+            model_configs=[{**model_config, "seed": seed}], # Pass in the seed to model initialization
         )
 
     # Keep the threshold quantile with the best F2, as the pipeline does.
