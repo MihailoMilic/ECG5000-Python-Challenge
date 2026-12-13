@@ -1,7 +1,7 @@
 Model,Status,Normal,Abnormal
 PCA,Detected,93,1851
 PCA,Missed,2534,22
-MLP,Detected,90,1847
-MLP,Missed,2537,26
-CNN,Detected,99,1845
-CNN,Missed,2528,28
+MLP,Detected,102,1851
+MLP,Missed,2525,22
+CNN,Detected,109,1855
+CNN,Missed,2518,18
