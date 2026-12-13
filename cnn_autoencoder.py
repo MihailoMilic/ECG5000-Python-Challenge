@@ -3,34 +3,16 @@
 # cnn_autoencoder.py
 # ============================================================
 
-import copy
-import numpy as np
 import torch
 import torch.nn as nn
 
-from config import (
-    RANDOM_SEED,
-    MAX_EPOCHS,
-    EARLY_STOPPING_PATIENCE,
-    MIN_DELTA,
-)
+from config import RANDOM_SEED
 
 from mlp_autoencoder import (
+    DEVICE,
     prepare_dataloader, 
     calculate_anomaly_scores,
     train_model,
-)
-
-
-# ============================================================
-# 1. REPRODUCIBILITY AND DEVICE
-# ============================================================
-
-torch.manual_seed(RANDOM_SEED)
-np.random.seed(RANDOM_SEED)
-
-DEVICE = torch.device(
-    "cuda" if torch.cuda.is_available() else "cpu"
 )
 
 
@@ -39,7 +21,6 @@ DEVICE = torch.device(
 # ============================================================
 
 class CNNAutoencoder(nn.Module):
-
     def __init__(
         self,
         input_dim,
@@ -86,10 +67,7 @@ class CNNAutoencoder(nn.Module):
             flattened_dim = encoded.numel()
 
         # Fully connected layer
-        self.encoder_fc = nn.Linear(
-            flattened_dim,
-            latent_dim,
-        )
+        self.encoder_fc = nn.Linear(flattened_dim, latent_dim)
 
         # ----------------------------------------------------
         # 2.2 Decoder
@@ -219,6 +197,8 @@ def train_and_evaluate_cnn(
     # --------------------------------------------------------
     # 6.3 Initialize model
     # --------------------------------------------------------
+
+    torch.manual_seed(config.get("seed", RANDOM_SEED))
 
     model = CNNAutoencoder(
         input_dim=input_dim,

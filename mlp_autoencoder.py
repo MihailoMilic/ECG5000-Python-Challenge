@@ -22,13 +22,9 @@ from config import (
 # 1. REPRODUCIBILITY AND DEVICE
 # ============================================================
 
-torch.manual_seed(RANDOM_SEED)
-np.random.seed(RANDOM_SEED)
-
 DEVICE = torch.device(
     "cuda" if torch.cuda.is_available() else "cpu"
 )
-
 
 # ============================================================
 # 2. MLP AUTOENCODER ARCHITECTURE
@@ -314,6 +310,8 @@ def train_and_evaluate_mlp(
     # --------------------------------------------------------
     # 6.3 Initialize model
     # --------------------------------------------------------
+
+    torch.manual_seed(config.get("seed", RANDOM_SEED))
 
     model = MLPAutoencoder(
         input_dim=input_dim,
